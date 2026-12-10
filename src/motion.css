@@ -9,7 +9,7 @@
      motion.js가 요소에 인라인 animation(fill-mode: backwards)을 걸 때만 적용된다.
      → JS가 실패하거나 애니메이션이 꺼져도 최종 상태(theme.css 레이아웃)가 그대로 보인다.
    - 개별 변환 속성(translate / scale)만 움직여 theme.css의 transform과 합성한다
-     (예: translateX(-50%) 배치, hbar의 scaleY(1.5)를 덮어쓰지 않음).
+     (예: translateX(-50%) 배치를 덮어쓰지 않음).
    - 끝 상태(to)를 명시하는 키프레임은 끝난 뒤 theme 값으로 돌아가도 화면이 같아지는
      값만 둔다(clip-path inset(0), dashoffset 0, 같은 transform-origin).
    ========================================================================== */
@@ -44,7 +44,7 @@
   }
 }
 
-/* 핵심 메시지 강조: 왼쪽 강조선 쪽에서 밀려 들어오며 또렷해짐 (14장 .redesign__message) */
+/* 핵심 메시지 강조: 왼쪽 강조선 쪽에서 밀려 들어오며 또렷해짐 (13장 .redesign__message) */
 @keyframes m-emphasis {
   from {
     opacity: 0;
@@ -100,9 +100,15 @@
   }
 }
 
-/* ---- 막대: 기준선에서 자라남 -------------------------------------------- */
-/* 가로 막대(hbar): 왼쪽 기준선에서 오른쪽으로. theme의 scaleY(1.5)와 합성,
-   세로 기준점(50%)은 theme과 같아 끝난 뒤에도 픽셀이 같다. */
+/* ---- 점 색 전환: 회색(miss) → theme의 강조색 (9장 .dotgroups__dot) --------- */
+@keyframes m-tint {
+  from {
+    fill: var(--dotgroups-miss);
+  }
+}
+
+/* ---- 자라남 -------------------------------------------------------------- */
+/* 가로선: 왼쪽에서 오른쪽으로 (13장 .redesign__divider) */
 @keyframes m-grow-x {
   from {
     scale: 0 1;
@@ -115,7 +121,7 @@
   }
 }
 
-/* 세로 막대: 아래 기준선에서 위로 */
+/* 세로 막대: 아래 축에서 위로 */
 @keyframes m-grow-y {
   from {
     scale: 1 0;
@@ -128,11 +134,11 @@
   }
 }
 
-/* 값 라벨이 막대 끝을 따라 이동 (--m-dx / --m-dy: 막대 길이만큼 되돌린 위치) */
+/* 값 라벨이 막대 끝을 따라 이동 (--m-dy: 막대 높이만큼 되돌린 위치) */
 @keyframes m-ride {
   from {
     opacity: 0;
-    translate: var(--m-dx, 0px) var(--m-dy, 0px);
+    translate: 0 var(--m-dy, 0px);
   }
   20% {
     opacity: 1;

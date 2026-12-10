@@ -31,81 +31,125 @@ const REQUIRED_FIELDS = {
   pillars: ['title', 'pillars', 'base'],
   roc: ['title', 'axes', 'curves'],
   'data-panels': ['title', 'panels'],
-  iceberg: ['title', 'above', 'below'],
+  iceberg: ['title', 'alt', 'above', 'below'],
   interview: ['title', 'image', 'quote', 'interviewee'],
   contrast: ['title', 'left', 'right'],
+  'dot-groups': ['title', 'alt', 'groups', 'legend', 'summary'],
+  'scenario-grid': ['title', 'colHeads', 'rowHeads', 'cells'],
 };
 
 const SUPPORTED_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11', '1.12', '1.13', '1.14', '1.15', '1.16'];
 
-// iceberg (v1.12): 좌표는 slide-schema.md 3.22 (캔버스 1920×1080 = SVG viewBox)
-const ICEBERG_ABOVE_RANGE = { min: 2, max: 4 };
-const ICEBERG_BELOW_RANGE = { min: 3, max: 5 };
-const ICEBERG_FLOW_RANGE = { min: 2, max: 5 };
+// iceberg (v1.25): 좌표는 slide-schema.md 3.22 (캔버스 1920×1080 = SVG viewBox)
+const ICEBERG_ABOVE_COUNT = 2;
+const ICEBERG_LAYER_COUNT = 2;
+const ICEBERG_LAYER_ITEMS = 3;
 const ICEBERG_TONES = ['default', 'accent'];
 const ICEBERG_LIMITS = {
-  subtitle: 60, message: 40, flowStep: 16,
-  above: [['heading', 12], ['text', 26], ['example', 30]],
-  below: [['heading', 20], ['text', 24]],
+  subtitle: 60, transition: 24,
+  above: [['heading', 16], ['text', 26], ['example', 30]],
+  layer: [['layer', 10]],
+  node: [['heading', 16], ['text', 20]],
 };
-// above 개수별 실제 위치 번호(data-slot). 0 왼쪽 수면 위 · 1 몸체 위 왼쪽 · 2 큰 봉우리 위 · 3 오른쪽 수면 위
-const ICEBERG_ABOVE_SLOTS = { 1: [0], 2: [0, 3], 3: [0, 2, 3], 4: [0, 1, 2, 3] };
 const ICEBERG_ART = {
   viewBox: '0 0 1920 1080',
-  waterY: 500,
-  // 수면 위 원호(레퍼런스의 부드러운 곡선). 가운데에서 수면선(y 500)에 닿는다.
-  arc: 'M0,440 Q960,560 1920,440',
-  // 수면 위 면: [data-shade, 꼭짓점…]. 외곽 (470,500)→(650,445)→(900,360)→(1010,390)→(1180,290)→(1330,370)→(1440,440)→(1520,500)
+  waterY: 620, // 캔버스 좌표 = figure 안의 수면 540 × 0.82 + 177.2
+  // 아래 좌표(면·경계·점·선·화살표)는 원본 크기이고, g.iceberg__figure가 한꺼번에 줄여 배치한다.
+  figureTransform: 'translate(152 177.2) scale(0.82)',
+  // 면(삼각형): 'data-shade x,y x,y x,y'
   above: [
-    [3, [470, 500], [650, 445], [720, 500]],
-    [1, [650, 445], [900, 360], [860, 440]],
-    [2, [650, 445], [860, 440], [720, 500]],
-    [2, [900, 360], [1010, 390], [860, 440]],
-    [3, [860, 440], [1010, 390], [1100, 420], [980, 500], [720, 500]],
-    [1, [1010, 390], [1180, 290], [1100, 420]],
-    [4, [1180, 290], [1330, 370], [1300, 450], [1100, 420]],
-    [3, [1100, 420], [1300, 450], [1240, 500], [980, 500]],
-    [5, [1330, 370], [1440, 440], [1300, 450]],
-    [4, [1300, 450], [1440, 440], [1400, 500], [1240, 500]],
-    [5, [1440, 440], [1520, 500], [1400, 500]],
+    '8 1500,540 1540,500 1640,540', '8 1452,492 1500,540 1365,540', '7 1540,500 1452,492 1505,424',
+    '8 1452,492 1540,500 1500,540', '8 1205,540 1290,480 1365,540', '3 1318,372 1290,480 1248,425',
+    '1 1010,470 1120,470 1060,540', '1 1105,417 1120,470 1010,470', '1 1318,372 1212,372 1330,270',
+    '1 1212,372 1318,372 1248,425', '1 1120,470 1212,372 1248,425', '2 1212,372 1120,470 1105,417',
+    '2 425,494 450,540 330,540', '5 905,540 975,505 1060,540', '5 975,505 1010,470 1060,540',
+    '8 1540,500 1566,448 1640,540', '6 1566,448 1540,500 1505,424', '9 1388,338 1318,372 1330,270',
+    '8 1402,432 1452,492 1365,540', '7 1290,480 1402,432 1365,540', '6 1402,432 1290,480 1318,372',
+    '7 1388,338 1402,432 1318,372', '4 1402,432 1388,338 1446,352', '9 1402,432 1446,352 1505,424',
+    '9 1452,492 1402,432 1505,424', '4 1178,505 1205,540 1060,540', '3 1120,470 1178,505 1060,540',
+    '3 1178,505 1120,470 1248,425', '3 1290,480 1178,505 1248,425', '4 1178,505 1290,480 1205,540',
+    '4 505,503 450,540 425,494', '3 590,540 690,484 745,540', '2 632,449 690,484 590,540',
+    '3 690,484 632,449 760,418', '5 975,505 905,446 1010,470', '5 905,446 975,505 905,540',
+    '3 450,540 548,512 590,540', '2 505,503 548,512 450,540', '4 548,512 632,449 590,540',
+    '2 548,512 505,503 632,449', '4 868,502 905,540 745,540', '4 868,502 905,446 905,540',
+    '2 868,502 838,459 905,446', '7 782,476 868,502 745,540', '7 868,502 782,476 838,459',
+    '7 838,459 782,476 760,418', '2 782,476 690,484 760,418', '2 690,484 782,476 745,540',
   ],
-  // 수면 아래 면. 외곽 (470,500)→(620,650)→(830,820)→(960,860)→(1130,800)→(1360,660)→(1520,500)
   below: [
-    [2, [470, 500], [720, 500], [760, 600]],
-    [3, [470, 500], [760, 600], [620, 650]],
-    [1, [720, 500], [980, 500], [1060, 610], [760, 600]],
-    [4, [620, 650], [760, 600], [900, 720], [830, 820]],
-    [2, [760, 600], [1060, 610], [900, 720]],
-    [3, [980, 500], [1240, 500], [1330, 580], [1060, 610]],
-    [3, [1060, 610], [1150, 710], [900, 720]],
-    [5, [900, 720], [1150, 710], [1130, 800], [960, 860], [830, 820]],
-    [4, [1060, 610], [1330, 580], [1150, 710]],
-    [5, [1330, 580], [1360, 660], [1130, 800], [1150, 710]],
-    [2, [1240, 500], [1400, 500], [1330, 580]],
-    [4, [1400, 500], [1520, 500], [1360, 660], [1330, 580]],
+    // 위층(층 경계 위)
+    '5 1190,716 1040,692 1170,650', '1 478,622 450,540 590,540', '3 392,632 478,622 418,726',
+    '4 450,540 392,632 330,540', '2 392,632 450,540 478,622', '5 478,622 590,716 418,726',
+    '4 1530,610 1500,540 1640,540', '6 1622,618 1530,610 1640,540', '7 1530,610 1622,618 1556,706',
+    '7 1455,722 1530,610 1556,706', '3 1300,622 1205,540 1365,540', '3 1205,540 1300,622 1170,650',
+    '5 1190,716 1300,622 1330,748', '5 1300,622 1190,716 1170,650', '2 1040,692 1085,615 1170,650',
+    '2 1205,540 1085,615 1060,540', '2 1085,615 1205,540 1170,650', '1 612,612 478,622 590,540',
+    '5 612,612 590,716 478,622', '1 745,540 612,612 590,540', '2 905,540 820,628 745,540',
+    '2 740,742 820,628 880,728', '4 1500,540 1420,640 1365,540', '4 1530,610 1420,640 1500,540',
+    '6 1420,640 1530,610 1455,722', '3 1420,640 1300,622 1365,540', '6 1420,640 1455,722 1330,748',
+    '4 1300,622 1420,640 1330,748', '1 700,655 612,612 745,540', '6 700,655 820,628 740,742',
+    '2 820,628 700,655 745,540', '5 590,716 700,655 740,742', '4 612,612 700,655 590,716',
+    '2 820,628 940,640 880,728', '1 940,640 820,628 905,540', '4 940,640 1040,692 880,728',
+    '2 940,640 905,540 1060,540', '3 1085,615 940,640 1060,540', '3 940,640 1085,615 1040,692',
+    // 아래층
+    '10 1522,800 1455,722 1556,706', '8 620,812 740,742 745,822', '5 740,742 620,812 590,716',
+    '6 860,800 850,900 745,822', '7 740,742 860,800 745,822', '8 532,804 620,812 606,914',
+    '8 590,716 532,804 418,726', '6 620,812 532,804 590,716', '8 1000,900 930,975 850,900',
+    '9 930,975 838,1012 850,900', '10 838,1012 930,975 938,1066', '12 930,975 1080,1022 938,1066',
+    '5 850,900 730,905 745,822', '7 730,905 620,812 745,822', '9 620,812 730,905 606,914',
+    '11 1290,890 1300,958 1205,972', '8 1235,815 1290,890 1205,972', '12 1300,958 1290,890 1446,884',
+    '12 1120,925 1235,815 1205,972', '12 1080,1022 1120,925 1205,972', '5 880,728 860,800 740,742',
+    '9 985,800 1000,900 850,900', '9 860,800 985,800 850,900', '7 880,728 985,800 860,800',
+    '8 985,800 880,728 1040,692', '11 838,1012 742,990 850,900', '10 742,990 730,905 850,900',
+    '9 730,905 742,990 606,914', '11 1290,890 1375,800 1446,884', '11 1375,800 1522,800 1446,884',
+    '10 1522,800 1375,800 1455,722', '7 1375,800 1290,890 1235,815', '10 1120,925 1060,960 1000,900',
+    '10 1060,960 1120,925 1080,1022', '10 1060,960 930,975 1000,900', '11 930,975 1060,960 1080,1022',
+    '9 1110,810 1190,716 1235,815', '10 1120,925 1110,810 1235,815', '6 1190,716 1110,810 1040,692',
+    '6 1110,810 985,800 1040,692', '7 1110,810 1120,925 1000,900', '7 985,800 1110,810 1000,900',
+    '7 1375,800 1330,748 1455,722', '8 1190,716 1330,748 1235,815', '6 1330,748 1375,800 1235,815',
   ],
-  // below 노드 중심(data-pos 순서)
-  nodes: [[960, 570], [720, 650], [1240, 640], [1210, 745], [960, 790]],
-  // 네트워크 장식 점(수면 아래 몸체 안)
-  points: [
-    [600, 545], [830, 560], [1110, 545], [1390, 560], [650, 575], [860, 705],
-    [1080, 690], [1330, 620], [1040, 800], [820, 780], [1200, 560],
+  divider: '1556,706 1455,722 1330,748 1190,716 1040,692 880,728 740,742 590,716 418,726',
+  // 항목 점(data-size="m"): 위층 0~2, 아래층 3~5
+  items: [
+    [640, 640], [960, 585], [1360, 625],
+    [775, 815], [1020, 745], [1285, 800],
   ],
-  // 연결선: n# = 노드(있을 때만), p# = 장식 점
-  links: [
-    ['n0', 'n1'], ['n0', 'n2'], ['n0', 'n3'], ['n1', 'n2'], ['n1', 'n3'], ['n1', 'n4'], ['n2', 'n3'], ['n3', 'n4'],
-    ['p0', 'p1'], ['p1', 'n0'], ['p1', 'n1'], ['n0', 'p2'], ['p2', 'p10'], ['p10', 'n2'], ['p10', 'p3'],
-    ['p3', 'n2'], ['p3', 'p7'], ['p7', 'n2'], ['p7', 'n3'], ['p4', 'n1'], ['p4', 'p0'], ['n1', 'p5'],
-    ['p5', 'n4'], ['p5', 'p9'], ['p9', 'n4'], ['p6', 'n0'], ['p6', 'n3'], ['p6', 'p5'], ['p8', 'n4'],
-    ['p8', 'n3'], ['p6', 'p8'],
-  ],
-  // 선 없이 흩뿌리는 작은 점
-  scatter: [[530, 525], [1470, 530], [905, 835], [1280, 680], [700, 700], [1180, 520]],
-  dotRadius: { s: 3, m: 6 },
-  // 바다 그라데이션 정지점(색은 CSS stop-color가 지정)
-  seaStops: [['top', 0], ['middle', 0.5], ['bottom', 1]],
+  // 장식 점: data-size(s 작은 점 · k 주요 점)별 id → 중심
+  points: {
+    s: {
+      a: [432, 622], b: [512, 690], c: [782, 570], e: [1140, 655], f: [1185, 575], g: [1545, 592], h: [1505, 722],
+      i: [565, 811], j: [890, 744], l: [1462, 792], m: [668, 925], p: [1290, 915], r: [1020, 885],
+    },
+    k: {
+      d: [838, 690], k: [1145, 735], n: [880, 935], o: [1142, 898], q: [945, 1005],
+    },
+  },
+  // 연결선: 두 글자 = 양 끝(숫자 = items 번호, 문자 = points id)
+  links: '0a 0c ab bi i3 im c1 cd 1f fe f2 2g gh hl dj d3 3j j4 4k ek k5 5l ko mn nr ro op nq rq oq',
+  dotRadius: { s: 2.6, k: 4, m: 6 },
+  glowRadius: { s: 13, k: 20, m: 30 },
+  arrow: 'M880,365 Q960,245 1137,203',
+  arrowhead: '1155,199 1139,212 1135,194',
+  // 그라데이션 정지점 [data-stop, 위치] (색은 CSS stop-color가 지정)
+  stops: {
+    sea: [['top', 0], ['middle', 0.5], ['bottom', 1]],
+    glow: [['glow-core', 0], ['glow-mid', 0.35], ['glow-edge', 1]],
+  },
 };
-const ICEBERG_FLOW_ARROW = '→';
+
+// dot-groups (v1.22): 점 하나 = 항목 하나. 3.25 · 6절
+const DOTGROUPS_RANGE = { min: 2, max: 3 };
+const DOTGROUPS_FACTS_RANGE = { min: 1, max: 2 };
+const DOTGROUPS_MAX_DOTS = 300;
+const DOTGROUPS_MAX_CAVEAT_LINES = 2;
+const DOTGROUPS_LEGEND_KINDS = ['unit', 'hit', 'miss']; // DOM 순서 = data-kind 값
+const DOTGROUPS_DOT = { rows: 10, radius: 9.5, pitch: 25 }; // px, 모든 그룹 공통
+
+// scenario-grid (v1.26): 문장 머리글 2×2 + 결론 띠. 3.26 · 6절
+const SGRID_SIZE = 2; // 행·열 수
+const SGRID_TONES = ['good', 'bad'];
+const SGRID_HEAD_LIMIT = 14;
+const SGRID_CELL_LIMITS = [['name', 16], ['text', 30], ['result', 16]]; // 순서 = 칸 안 DOM 순서
+const SGRID_CONCLUSION_LIMITS = [['text', 45], ['note', 30]];
 
 // data-panels (v1.9): 좌우 데이터 패널 2개 + 선택적 연결 배지
 const DPANEL_COUNT = 2;
@@ -155,7 +199,7 @@ const ROC_CURVES_RANGE = { min: 1, max: 4 };
 const ROC_TAKEAWAYS_RANGE = { min: 1, max: 3 };
 const ROC_LIMITS = { title: 50, axis: 40, name: 20, desc: 30, line: 20, lines: 2, takeaway: 60 };
 // 공통 필드 글자 수 한도의 타입별 예외
-const COMMON_LIMIT_OVERRIDES = { roc: { kicker: 60, source: 160 }, 'data-panels': { source: 160 } };
+const COMMON_LIMIT_OVERRIDES = { roc: { kicker: 60, source: 160 }, 'data-panels': { source: 160 }, 'dot-groups': { source: 180 } };
 
 // process 레이아웃 (v1.7): 허용값. 없으면 기본(가로 흐름)
 const PROCESS_LAYOUTS = ['stairs', 'comparison'];
@@ -253,6 +297,7 @@ const LOCAL_ASSET_PATTERN = /^assets\//;
 
 // 4절 분량 제한 (개수 범위)
 const COUNT_LIMITS = {
+  'dot-groups': { field: 'groups', ...DOTGROUPS_RANGE },
   process: { field: 'steps', min: 3, max: 5 },
   comparison: { field: 'columns', min: 2, max: 5 },
   matrix: { field: 'quadrants', min: 1, max: 4 },
@@ -271,7 +316,7 @@ const TEXT_LIMITS = {
   process: [['caption', 60]],
   equation: [['caption', EQUATION_LIMITS.caption]],
   pillars: [['caption', PILLAR_LIMITS.caption]],
-  iceberg: [['subtitle', ICEBERG_LIMITS.subtitle], ['message', ICEBERG_LIMITS.message]],
+  iceberg: [['subtitle', ICEBERG_LIMITS.subtitle], ['transition', ICEBERG_LIMITS.transition]],
   interview: [
     ['title', INTERVIEW_LIMITS.title], ['quote', INTERVIEW_LIMITS.quote],
     ['interviewee', INTERVIEW_LIMITS.interviewee], ['implication', INTERVIEW_LIMITS.implication],
@@ -295,33 +340,9 @@ const CHART = {
   valueGap: 16,
   labelGap: 44,
   pointRadius: 10,
-  baselineGap: 16,        // 기준선 끝 ~ 라벨 사이 간격
-  baselineCharWidth: 30,  // 기준선 라벨 폭 추정(글자당, 오른쪽 여백 확보용)
-  baselineMinPad: 160,    // 기준선 라벨용 오른쪽 여백 최소/최대
-  baselineMaxPad: 480,
-  tagPadX: 14,            // 기준선 라벨 배경 pill: 텍스트 bbox 대비 좌우/상하 여백
-  tagPadY: 8,
-  tagNarrowRatio: 0.55,   // 추정치: 비전각 문자(숫자·영문·기호) 폭 = baselineCharWidth × 비율
-  tagLineHeight: 36,      // 추정치: 측정 전 텍스트 높이(기하 폴백, 실제 글꼴 크기는 CSS가 결정)
-};
-// 가로 막대(hbar, v1.7) 기하. 좌표계는 CHART.width × CHART.height를 공유한다.
-const HBAR = {
-  padTop: 72,            // 기준선 라벨(선 위쪽) 공간
-  padBottom: 56,         // 단위 표기 공간
-  labelCharWidth: 30,    // 카테고리 라벨 폭 추정(글자당)
-  labelMinWidth: 160,
-  labelMaxWidth: 420,
-  labelGap: 24,          // 라벨 ~ 막대 시작 사이
-  valuePad: 200,         // 막대 끝 값 라벨용 오른쪽 여백
-  valueGap: 16,
-  headroom: 1.05,
-  barRatio: 0.6,         // 행 높이 대비 막대 두께
-  maxBarHeight: 96,
-  baselineLabelGap: 16,  // 기준선 위쪽 끝 ~ 라벨 사이
-  recommendedMax: 5,
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const CHART_KINDS = ['bar', 'line', 'hbar'];
+const CHART_KINDS = ['bar', 'line'];
 const REFERENCE_ITEM_FIELDS = ['publisher', 'title', 'url'];
 const MAX_REFERENCE_ITEMS = 6;
 const SAFE_URL_PROTOCOLS = ['http:', 'https:'];
@@ -938,27 +959,12 @@ function formatNumber(value) {
   return value.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 }
 
-// chart.baseline → { value, label } | null (형식이 맞지 않으면 무시)
-function normalizeBaseline(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  if (typeof raw.value !== 'number' || !Number.isFinite(raw.value)) return null;
-  return { value: raw.value, label: raw.label == null ? '' : String(raw.label) };
-}
+// 플롯 영역 좌우 경계
+const CHART_PLOT = { left: CHART.padX, right: CHART.width - CHART.padX };
 
-// 플롯 영역 좌우 경계. 기준선 라벨이 있으면 오른쪽에 라벨 여백을 확보한다.
-function chartPlot(baseline) {
-  const left = CHART.padX;
-  let right = CHART.width - CHART.padX;
-  if (baseline && baseline.label) {
-    const estimate = baseline.label.length * CHART.baselineCharWidth + CHART.baselineGap;
-    right -= Math.min(Math.max(estimate, CHART.baselineMinPad), CHART.baselineMaxPad);
-  }
-  return { left, right };
-}
-
-// 0을 반드시 포함하는 값 범위 → y 좌표 변환 함수 (extra: 기준선 등 범위에 포함할 값)
-function createYScale(items, extra = []) {
-  const values = [...items.map((d) => d.value), ...extra];
+// 0을 반드시 포함하는 값 범위 → y 좌표 변환 함수
+function createYScale(items) {
+  const values = items.map((d) => d.value);
   const max = Math.max(0, ...values);
   const min = Math.min(0, ...values);
   const top = max > 0 ? max * CHART.headroom : 0;
@@ -969,9 +975,9 @@ function createYScale(items, extra = []) {
   return (v) => plotTop + ((top - v) / range) * plotHeight;
 }
 
-function chartSlots(count, plot) {
-  const slot = (plot.right - plot.left) / Math.max(count, 1);
-  return { slot, center: (i) => plot.left + slot * (i + 0.5) };
+function chartSlots(count) {
+  const slot = (CHART_PLOT.right - CHART_PLOT.left) / Math.max(count, 1);
+  return { slot, center: (i) => CHART_PLOT.left + slot * (i + 0.5) };
 }
 
 function appendCategoryLabels(svg, items, center) {
@@ -983,93 +989,18 @@ function appendCategoryLabels(svg, items, center) {
   });
 }
 
-/* 기준선 라벨 배경 pill: <g.chart__baseline-tag> = rect.chart__baseline-tag-bg + text.chart__baseline-label
-   렌더 시점에는 SVG가 문서 밖(분리 상태)이라 getBBox가 0을 돌려준다. 그래서
-   (1) 생성 즉시 글자 수 기반 결정적 추정치로 rect를 그려 두고(측정이 끝내 불가해도 폭 0이 되지 않음),
-   (2) 문서에 붙은 뒤·폰트 로드 후·슬라이드 활성화·인쇄 직전에 getBBox 실측값으로 덮어쓴다.
-   숨은 슬라이드는 visibility:hidden이라 레이아웃이 살아 있어 실측 가능하고, display:none 등으로
-   bbox가 0이면 기존 값을 유지한다. */
-
-function isWideChar(ch) {
-  return /[ᄀ-ᇿ⺀-鿿가-힯豈-﫿＀-￯]/.test(ch);
-}
-
-function estimateTextWidth(text) {
-  return [...text].reduce((sum, ch) => sum + CHART.baselineCharWidth * (isWideChar(ch) ? 1 : CHART.tagNarrowRatio), 0);
-}
-
-// text 속성(x, y, text-anchor, dominant-baseline)으로부터 bbox를 추정한다.
-function estimateTextBox(text, attrs) {
-  const width = estimateTextWidth(text);
-  const height = CHART.tagLineHeight;
-  const anchor = attrs['text-anchor'] || 'start';
-  const shift = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
-  const top = attrs['dominant-baseline'] === 'middle' ? attrs.y - height / 2 : attrs.y - height * 0.8;
-  return { x: attrs.x - shift, y: top, width, height };
-}
-
-function sizeTagRect(rect, box) {
-  const height = box.height + CHART.tagPadY * 2;
-  const attrs = {
-    x: box.x - CHART.tagPadX,
-    y: box.y - CHART.tagPadY,
-    width: box.width + CHART.tagPadX * 2,
-    height,
-    rx: height / 2,
-  };
-  Object.entries(attrs).forEach(([key, value]) => rect.setAttribute(key, String(Math.round(value * 10) / 10)));
-}
-
-function baselineTagEl(label, attrs) {
-  const group = svgEl('g', 'chart__baseline-tag');
-  const bg = svgEl('rect', 'chart__baseline-tag-bg');
-  const text = svgText('chart__baseline-label', label, attrs);
-  sizeTagRect(bg, estimateTextBox(label, attrs));
-  group.append(bg, text);
-  return group;
-}
-
-function measureBaselineTag(group) {
-  const bg = group.querySelector('.chart__baseline-tag-bg');
-  const text = group.querySelector('.chart__baseline-label');
-  if (!bg || !text || typeof text.getBBox !== 'function') return;
-  let box;
-  try {
-    box = text.getBBox();
-  } catch {
-    return; // 렌더 트리에 없으면(일부 브라우저) 예외 → 추정치 유지
-  }
-  if (box.width > 0 && box.height > 0) sizeTagRect(bg, box);
-}
-
-function measureBaselineTagsIn(scope) {
-  scope?.querySelectorAll('.chart__baseline-tag').forEach(measureBaselineTag);
-}
-
-function appendAxis(svg, y, plot) {
-  svg.appendChild(svgEl('line', 'chart__axis', { x1: plot.left, x2: plot.right, y1: y, y2: y }));
-}
-
-// 기준선: 플롯 폭 전체 가로선 + 오른쪽 여백에 라벨. 막대·값 라벨 위에 오도록 마지막에 추가한다.
-function appendBaseline(svg, baseline, y, plot) {
-  if (!baseline) return;
-  const lineY = y(baseline.value);
-  svg.appendChild(svgEl('line', 'chart__baseline', { x1: plot.left, x2: plot.right, y1: lineY, y2: lineY }));
-  if (!baseline.label) return;
-  svg.appendChild(baselineTagEl(baseline.label, {
-    x: plot.right + CHART.baselineGap, y: lineY, 'text-anchor': 'start', 'dominant-baseline': 'middle',
-  }));
+function appendAxis(svg, y) {
+  svg.appendChild(svgEl('line', 'chart__axis', { x1: CHART_PLOT.left, x2: CHART_PLOT.right, y1: y, y2: y }));
 }
 
 function valueLabelY(y, zero, value) {
   return value < 0 ? Math.max(y, zero) + CHART.valueGap * 2.5 : Math.min(y, zero) - CHART.valueGap;
 }
 
-function drawBars(svg, items, baseline) {
-  const y = createYScale(items, baseline ? [baseline.value] : []);
+function drawBars(svg, items) {
+  const y = createYScale(items);
   const zero = y(0);
-  const plot = chartPlot(baseline);
-  const { slot, center } = chartSlots(items.length, plot);
+  const { slot, center } = chartSlots(items.length);
   const barWidth = Math.min(slot * CHART.barRatio, CHART.maxBarWidth);
   items.forEach((d, i) => {
     const top = Math.min(y(d.value), zero);
@@ -1080,16 +1011,14 @@ function drawBars(svg, items, baseline) {
       x: center(i), y: valueLabelY(y(d.value), zero, d.value), 'text-anchor': 'middle',
     }));
   });
-  appendAxis(svg, zero, plot);
+  appendAxis(svg, zero);
   appendCategoryLabels(svg, items, center);
-  appendBaseline(svg, baseline, y, plot);
 }
 
-function drawLine(svg, items, baseline) {
-  const y = createYScale(items, baseline ? [baseline.value] : []);
-  const plot = chartPlot(baseline);
-  const { center } = chartSlots(items.length, plot);
-  appendAxis(svg, y(0), plot);
+function drawLine(svg, items) {
+  const y = createYScale(items);
+  const { center } = chartSlots(items.length);
+  appendAxis(svg, y(0));
   const path = items.map((d, i) => `${i === 0 ? 'M' : 'L'}${center(i).toFixed(1)} ${y(d.value).toFixed(1)}`).join(' ');
   svg.appendChild(svgEl('path', 'chart__line', { d: path }));
   items.forEach((d, i) => {
@@ -1100,107 +1029,18 @@ function drawLine(svg, items, baseline) {
     }));
   });
   appendCategoryLabels(svg, items, center);
-  appendBaseline(svg, baseline, y, plot);
 }
 
-/* hbar (v1.7): 라벨 왼쪽 · 막대 가로 · 값 라벨은 막대 끝 오른쪽 · 기준선은 세로 점선 */
-
-function hbarLabelWidth(items) {
-  const longest = Math.max(0, ...items.map((d) => d.label.length));
-  const estimate = longest * HBAR.labelCharWidth;
-  return Math.min(Math.max(estimate, HBAR.labelMinWidth), HBAR.labelMaxWidth);
-}
-
-// 음수 값이 있으면 막대 왼쪽 끝 값 라벨이 카테고리 라벨과 겹치지 않도록 왼쪽 여백을 더 둔다.
-function hbarPlot(items) {
-  const labelRight = CHART.padX + hbarLabelWidth(items);
-  const negativePad = items.some((d) => d.value < 0) ? HBAR.valuePad : 0;
-  return {
-    labelRight,
-    left: labelRight + HBAR.labelGap + negativePad,
-    right: CHART.width - CHART.padX - HBAR.valuePad,
-    top: HBAR.padTop,
-    bottom: CHART.height - HBAR.padBottom,
-  };
-}
-
-// 0과 기준선(extra)을 반드시 포함하는 값 범위 → x 좌표 변환 함수
-function createXScale(items, plot, extra = []) {
-  const values = [...items.map((d) => d.value), ...extra];
-  const max = Math.max(0, ...values);
-  const min = Math.min(0, ...values);
-  const high = max > 0 ? max * HBAR.headroom : 0;
-  const low = min < 0 ? min * HBAR.headroom : 0;
-  const range = high - low || 1;
-  return (v) => plot.left + ((v - low) / range) * (plot.right - plot.left);
-}
-
-function hbarRows(count, plot) {
-  const slot = (plot.bottom - plot.top) / Math.max(count, 1);
-  return { slot, middle: (i) => plot.top + slot * (i + 0.5) };
-}
-
-function hbarValueAttrs(x, zero, value, cy) {
-  const negative = value < 0;
-  return {
-    x: negative ? Math.min(x, zero) - HBAR.valueGap : Math.max(x, zero) + HBAR.valueGap,
-    y: cy,
-    'text-anchor': negative ? 'end' : 'start',
-    'dominant-baseline': 'middle',
-  };
-}
-
-// 기준선: 플롯 높이 전체 세로 점선 + 선 위쪽 라벨. 막대·값 라벨 위에 오도록 마지막에 추가한다.
-function appendHbarBaseline(svg, baseline, x, plot) {
-  if (!baseline) return;
-  const lineX = x(baseline.value);
-  svg.appendChild(svgEl('line', 'chart__baseline', { x1: lineX, x2: lineX, y1: plot.top, y2: plot.bottom }));
-  if (!baseline.label) return;
-  svg.appendChild(baselineTagEl(baseline.label, {
-    x: lineX, y: plot.top - HBAR.baselineLabelGap, 'text-anchor': 'middle',
-  }));
-}
-
-function drawHbars(svg, items, baseline) {
-  const plot = hbarPlot(items);
-  const x = createXScale(items, plot, baseline ? [baseline.value] : []);
-  const zero = x(0);
-  const { slot, middle } = hbarRows(items.length, plot);
-  const barHeight = Math.min(slot * HBAR.barRatio, HBAR.maxBarHeight);
-  items.forEach((d, i) => {
-    const cy = middle(i);
-    const cls = d.highlight ? 'chart__bar chart__bar--highlight' : 'chart__bar';
-    svg.appendChild(svgEl('rect', cls, {
-      x: Math.min(x(d.value), zero), y: cy - barHeight / 2, width: Math.abs(x(d.value) - zero), height: barHeight,
-    }));
-    svg.appendChild(svgText('chart__value', d.display, hbarValueAttrs(x(d.value), zero, d.value, cy)));
-    svg.appendChild(svgText('chart__label', d.label, {
-      x: plot.labelRight, y: cy, 'text-anchor': 'end', 'dominant-baseline': 'middle', 'data-highlight': String(d.highlight),
-    }));
-  });
-  svg.appendChild(svgEl('line', 'chart__axis', { x1: zero, x2: zero, y1: plot.top, y2: plot.bottom }));
-  appendHbarBaseline(svg, baseline, x, plot);
-}
-
-const CHART_DRAWERS = { bar: drawBars, line: drawLine, hbar: drawHbars };
-
-// 단위 표기: bar/line은 왼쪽 위, hbar는 오른쪽 아래(위쪽은 기준선 라벨 자리)
-function chartUnitAttrs(kind) {
-  if (kind === 'hbar') {
-    return { x: CHART.width - CHART.padX, y: CHART.height - HBAR.padBottom / 2, 'text-anchor': 'end', 'dominant-baseline': 'middle' };
-  }
-  return { x: CHART.padX, y: CHART.padTop / 2 };
-}
+const CHART_DRAWERS = { bar: drawBars, line: drawLine };
 
 function chartKind(chart) {
   return CHART_KINDS.includes(chart.kind) ? chart.kind : 'bar';
 }
 
-function chartAriaLabel(title, unit, items, baseline) {
+function chartAriaLabel(title, unit, items) {
   const suffix = unit ? ` (단위: ${unit})` : '';
   const summary = items.map((d) => `${d.label} ${d.display}`).join(', ');
-  const base = baseline ? `, 기준선 ${baseline.label || formatNumber(baseline.value)}(${formatNumber(baseline.value)})` : '';
-  return `${title ?? '차트'}${suffix}: ${summary}${base}`;
+  return `${title ?? '차트'}${suffix}: ${summary}`;
 }
 
 function chartSvgEl(data) {
@@ -1212,11 +1052,11 @@ function chartSvgEl(data) {
     preserveAspectRatio: 'xMidYMid meet',
     width: '100%',
     role: 'img',
-    'aria-label': chartAriaLabel(data.title, chart.unit, items, normalizeBaseline(chart.baseline)),
+    'aria-label': chartAriaLabel(data.title, chart.unit, items),
   });
   svg.dataset.kind = kind;
-  if (!isMissing(chart.unit)) svg.appendChild(svgText('chart__unit', `단위: ${chart.unit}`, chartUnitAttrs(kind)));
-  CHART_DRAWERS[kind](svg, items, normalizeBaseline(chart.baseline));
+  if (!isMissing(chart.unit)) svg.appendChild(svgText('chart__unit', `단위: ${chart.unit}`, { x: CHART.padX, y: CHART.padTop / 2 }));
+  CHART_DRAWERS[kind](svg, items);
   return svg;
 }
 
@@ -2213,52 +2053,49 @@ function renderDataPanels(data, root) {
   root.appendChild(body);
 }
 
-/* iceberg (v1.12) -------------------------------------------------------- */
-// DOM: title → subtitle → .slide__iceberg(svg → ul.iceberg__above → ul.iceberg__below) → .iceberg__footer.
-// SVG는 캔버스 전체 좌표(1920×1080) 장식층. 색·음영은 클래스/data 속성으로 CSS가 지정한다.
+/* iceberg (v1.25) -------------------------------------------------------- */
+// DOM: title → subtitle → .slide__iceberg(svg → ol.iceberg__above → p.iceberg__transition → ul.iceberg__below).
+// SVG는 캔버스 전체 좌표(1920×1080) 그림층(role="img", 대체 텍스트 = alt). 색·음영은 클래스/data 속성으로 CSS가 지정한다.
 
 function icebergList(list, max) {
   return (Array.isArray(list) ? list : []).slice(0, max).map(objectOr);
 }
 
-function icebergPoints(vertices) {
-  return vertices.map(([x, y]) => `${x},${y}`).join(' ');
-}
-
-function icebergSeaGradientEl(gradientId) {
-  const gradient = svgEl('linearGradient', 'iceberg__gradient', {
-    id: gradientId, gradientUnits: 'userSpaceOnUse',
-    x1: 0, y1: ICEBERG_ART.waterY, x2: 0, y2: SLIDE_HEIGHT,
-  });
-  gradient.dataset.gradient = 'sea';
-  ICEBERG_ART.seaStops.forEach(([name, offset]) => {
-    const stop = svgEl('stop', 'iceberg__stop', { offset });
-    stop.dataset.stop = name;
+// 정지점은 이름과 위치만 둔다(색은 CSS). offset은 svgEl의 소수 첫째 자리 반올림을 피해 문자열로 넘긴다.
+function icebergGradientEl(tag, name, id, attrs = {}) {
+  const gradient = svgEl(tag, 'iceberg__gradient', { id, ...attrs });
+  gradient.dataset.gradient = name;
+  ICEBERG_ART.stops[name].forEach(([stopName, offset]) => {
+    const stop = svgEl('stop', 'iceberg__stop', { offset: String(offset) });
+    stop.dataset.stop = stopName;
     gradient.appendChild(stop);
   });
   return gradient;
 }
 
-// 바다 면 + 수면 원호 + 수면선. 바다 rect는 fill에 그라데이션 참조(url)만 둔다 — 색 값이 아님.
-function appendIcebergSea(svg, slideId) {
-  const gradientId = `${String(slideId).replace(/[^\w-]/g, '_')}--iceberg-sea`;
+function icebergDefsEl(ids) {
   const defs = svgEl('defs');
-  defs.appendChild(icebergSeaGradientEl(gradientId));
-  svg.appendChild(defs);
+  defs.appendChild(icebergGradientEl('linearGradient', 'sea', ids.sea, {
+    gradientUnits: 'userSpaceOnUse', x1: 0, y1: ICEBERG_ART.waterY, x2: 0, y2: SLIDE_HEIGHT,
+  }));
+  defs.appendChild(icebergGradientEl('radialGradient', 'glow', ids.glow));
+  return defs;
+}
+
+// fill에는 그라데이션 참조(url)만 둔다 — 색 값이 아님.
+function appendIcebergSea(svg, gradientId) {
   const y = ICEBERG_ART.waterY;
   svg.appendChild(svgEl('rect', 'iceberg__sea', {
     x: 0, y, width: SLIDE_WIDTH, height: SLIDE_HEIGHT - y, fill: `url(#${gradientId})`,
   }));
-  const arc = svgEl('path', 'iceberg__waterline', { d: ICEBERG_ART.arc });
-  arc.dataset.kind = 'arc';
-  svg.appendChild(arc);
 }
 
 function appendIcebergFacets(svg, part) {
-  ICEBERG_ART[part].forEach(([shade, ...vertices]) => {
-    const facet = svgEl('polygon', 'iceberg__facet', { points: icebergPoints(vertices) });
+  ICEBERG_ART[part].forEach((entry) => {
+    const [shade, ...vertices] = entry.split(' ');
+    const facet = svgEl('polygon', 'iceberg__facet', { points: vertices.join(' ') });
     facet.dataset.part = part;
-    facet.dataset.shade = String(shade);
+    facet.dataset.shade = shade;
     svg.appendChild(facet);
   });
 }
@@ -2270,54 +2107,75 @@ function appendIcebergWaterline(svg) {
   svg.appendChild(line);
 }
 
-// n# = 실제 있는 노드만, p# = 장식 점
-function icebergAnchors(nodeCount) {
+// id → { at, size }. 항목 점은 데이터에 실제 있는 것만(위층 0~2, 아래층 3~5).
+function icebergAnchors(layers) {
   const anchors = new Map();
-  ICEBERG_ART.nodes.slice(0, nodeCount).forEach((pt, i) => anchors.set(`n${i}`, pt));
-  ICEBERG_ART.points.forEach((pt, i) => anchors.set(`p${i}`, pt));
+  Object.entries(ICEBERG_ART.points).forEach(([size, group]) => {
+    Object.entries(group).forEach(([id, at]) => anchors.set(id, { at, size }));
+  });
+  layers.forEach(({ items }, layer) => items.forEach((_, i) => {
+    const index = layer * ICEBERG_LAYER_ITEMS + i;
+    anchors.set(String(index), { at: ICEBERG_ART.items[index], size: 'm' });
+  }));
   return anchors;
 }
 
-function icebergDotEl([cx, cy], size) {
-  const dot = svgEl('circle', 'iceberg__dot', { cx, cy, r: ICEBERG_ART.dotRadius[size] });
-  dot.dataset.size = size;
-  return dot;
+function icebergCircleEl(className, { at: [cx, cy], size }, radii, attrs = {}) {
+  const circle = svgEl('circle', className, { cx, cy, r: radii[size], ...attrs });
+  circle.dataset.size = size;
+  return circle;
 }
 
-function appendIcebergNetwork(svg, nodeCount) {
-  const anchors = icebergAnchors(nodeCount);
-  ICEBERG_ART.links
+// 선 → 빛 → 점. 빛과 점은 같은 순서로 하나씩 짝을 이룬다.
+function appendIcebergNetwork(svg, layers, glowId) {
+  const anchors = icebergAnchors(layers);
+  ICEBERG_ART.links.split(' ')
     .filter(([a, b]) => anchors.has(a) && anchors.has(b))
     .forEach(([a, b]) => {
-      const [x1, y1] = anchors.get(a);
-      const [x2, y2] = anchors.get(b);
+      const [x1, y1] = anchors.get(a).at;
+      const [x2, y2] = anchors.get(b).at;
       svg.appendChild(svgEl('line', 'iceberg__link', { x1, y1, x2, y2 }));
     });
-  ICEBERG_ART.scatter.forEach((pt) => svg.appendChild(icebergDotEl(pt, 's')));
-  ICEBERG_ART.points.forEach((pt) => svg.appendChild(icebergDotEl(pt, 's')));
-  ICEBERG_ART.nodes.slice(0, nodeCount).forEach((pt) => svg.appendChild(icebergDotEl(pt, 'm')));
+  const { glowRadius, dotRadius } = ICEBERG_ART;
+  anchors.forEach((pt) => svg.appendChild(icebergCircleEl('iceberg__glow', pt, glowRadius, { fill: `url(#${glowId})` })));
+  anchors.forEach((pt) => svg.appendChild(icebergCircleEl('iceberg__dot', pt, dotRadius)));
 }
 
-// 그리는 순서(뒤→앞): 바다 → 원호 → 수면 아래 면 → 수면 위 면 → 수면선 → 네트워크
-function icebergArtEl(slideId, nodeCount) {
+function appendIcebergArrow(svg) {
+  svg.appendChild(svgEl('path', 'iceberg__arrow', { d: ICEBERG_ART.arrow, fill: 'none' }));
+  svg.appendChild(svgEl('polygon', 'iceberg__arrowhead', { points: ICEBERG_ART.arrowhead }));
+}
+
+// 빙산 묶음(뒤→앞): 수면 아래 면 → 수면 위 면 → 층 경계 → 연결선 → 빛 → 점 → 화살표
+function icebergFigureEl(data, layers, glowId) {
+  const figure = svgEl('g', 'iceberg__figure', { transform: ICEBERG_ART.figureTransform });
+  appendIcebergFacets(figure, 'below');
+  appendIcebergFacets(figure, 'above');
+  figure.appendChild(svgEl('polyline', 'iceberg__divider', { points: ICEBERG_ART.divider, fill: 'none' }));
+  appendIcebergNetwork(figure, layers, glowId);
+  if (!isMissing(data.transition)) appendIcebergArrow(figure);
+  return figure;
+}
+
+// 그리는 순서(뒤→앞): 바다 → 빙산 묶음 → 수면선. 바다와 수면선은 묶음 밖에서 캔버스 전체 폭을 쓴다.
+function icebergArtEl(data, layers) {
+  const prefix = `${String(data.id).replace(/[^\w-]/g, '_')}--iceberg`;
+  const ids = { sea: `${prefix}-sea`, glow: `${prefix}-glow` };
   const svg = svgEl('svg', 'iceberg__art', {
-    viewBox: ICEBERG_ART.viewBox, 'aria-hidden': 'true', focusable: 'false',
+    viewBox: ICEBERG_ART.viewBox, role: 'img', 'aria-label': data.alt ?? '', focusable: 'false',
   });
-  appendIcebergSea(svg, slideId);
-  appendIcebergFacets(svg, 'below');
-  appendIcebergFacets(svg, 'above');
+  svg.appendChild(icebergDefsEl(ids));
+  appendIcebergSea(svg, ids.sea);
+  svg.appendChild(icebergFigureEl(data, layers, ids.glow));
   appendIcebergWaterline(svg);
-  appendIcebergNetwork(svg, nodeCount);
   return svg;
 }
 
 function icebergAboveEl(items) {
-  const slots = ICEBERG_ABOVE_SLOTS[items.length] ?? [];
-  const list = el('ul', 'iceberg__above');
+  const list = el('ol', 'iceberg__above');
   items.forEach((item, i) => {
     const li = el('li', 'iceberg__item');
     li.dataset.pos = String(i);
-    li.dataset.slot = String(slots[i] ?? i);
     li.dataset.tone = pickAllowed(item.tone, ICEBERG_TONES);
     appendIf(li, item.heading, (v) => textEl('h3', 'iceberg__heading', v));
     appendIf(li, item.text, (v) => textEl('p', 'iceberg__text', v));
@@ -2327,61 +2185,42 @@ function icebergAboveEl(items) {
   return list;
 }
 
-function icebergBelowEl(items) {
-  const list = el('ul', 'iceberg__below');
+function icebergNodesEl(items) {
+  const list = el('ul', 'iceberg__nodes');
   items.forEach((item, i) => {
     const li = el('li', 'iceberg__node');
     li.dataset.pos = String(i);
-    appendIf(li, item.heading, (v) => textEl('h3', 'iceberg__node-heading', v));
+    appendIf(li, item.heading, (v) => textEl('h4', 'iceberg__node-heading', v));
     appendIf(li, item.text, (v) => textEl('p', 'iceberg__node-text', v));
     list.appendChild(li);
   });
   return list;
 }
 
-function icebergFlowEl(steps) {
-  const p = el('p', 'iceberg__flow');
-  steps.forEach((step, i) => {
-    if (i > 0) {
-      const arrow = el('span', 'iceberg__flow-arrow');
-      arrow.textContent = ICEBERG_FLOW_ARROW;
-      p.appendChild(arrow);
-    }
-    p.appendChild(textEl('span', 'iceberg__flow-step', step));
+function icebergBelowEl(layers) {
+  const list = el('ul', 'iceberg__below');
+  layers.forEach((layer, i) => {
+    const li = el('li', 'iceberg__layer');
+    li.dataset.layer = String(i);
+    appendIf(li, layer.name, (v) => textEl('h3', 'iceberg__layer-name', v));
+    li.appendChild(icebergNodesEl(layer.items));
+    list.appendChild(li);
   });
-  return p;
-}
-
-function icebergFlowSteps(flow) {
-  return (Array.isArray(flow) ? flow : [])
-    .slice(0, ICEBERG_FLOW_RANGE.max)
-    .filter((s) => (typeof s === 'string' || typeof s === 'number') && !isMissing(s))
-    .map(String);
-}
-
-function icebergFooterEl(data) {
-  const steps = icebergFlowSteps(data.flow);
-  if (!steps.length && isMissing(data.message)) return null;
-  const footer = el('div', 'iceberg__footer');
-  if (steps.length) footer.appendChild(icebergFlowEl(steps));
-  appendIf(footer, data.message, (v) => textEl('p', 'iceberg__message', v));
-  return footer;
+  return list;
 }
 
 function renderIceberg(data, root) {
-  const above = icebergList(data.above, ICEBERG_ABOVE_RANGE.max);
-  const below = icebergList(data.below, ICEBERG_BELOW_RANGE.max);
+  const above = icebergList(data.above, ICEBERG_ABOVE_COUNT);
+  const layers = icebergList(data.below, ICEBERG_LAYER_COUNT)
+    .map(({ layer, items }) => ({ name: layer, items: icebergList(items, ICEBERG_LAYER_ITEMS) }));
   root.appendChild(titleEl(data.title));
   appendIf(root, data.subtitle, subtitleEl);
   const wrap = el('div', 'slide__iceberg');
-  wrap.dataset.aboveCount = String(above.length);
-  wrap.dataset.belowCount = String(below.length);
-  wrap.appendChild(icebergArtEl(data.id, below.length));
+  wrap.appendChild(icebergArtEl(data, layers));
   wrap.appendChild(icebergAboveEl(above));
-  wrap.appendChild(icebergBelowEl(below));
+  appendIf(wrap, data.transition, (v) => textEl('p', 'iceberg__transition', v));
+  wrap.appendChild(icebergBelowEl(layers));
   root.appendChild(wrap);
-  const footer = icebergFooterEl(data);
-  if (footer) root.appendChild(footer);
 }
 
 /* interview (v1.13) ------------------------------------------------------- */
@@ -2502,6 +2341,187 @@ function renderContrast(data, root) {
   root.appendChild(wrap);
 }
 
+/* dot-groups (v1.22) ------------------------------------------------------ */
+// DOM: title → .slide__dot-groups(.dotgroups__plot(groups → alt → legend) → .dotgroups__summary).
+// 점 svg는 1단위 = 1px(width·height = viewBox). 대체 텍스트는 .dotgroups__alt 하나가 맡는다.
+
+function dotCount(value, max) {
+  return Number.isInteger(value) ? Math.min(Math.max(value, 0), max) : 0;
+}
+
+// 세로 DOTGROUPS_DOT.rows개씩 위→아래로 채우고 다음 열로 간다. 앞의 hits개가 강조 점.
+function dotgroupsDotsEl(total, hits) {
+  const { rows, radius, pitch } = DOTGROUPS_DOT;
+  const span = (count) => Math.max(count - 1, 0) * pitch + radius * 2;
+  const width = span(Math.ceil(total / rows));
+  const height = span(rows);
+  const svg = svgEl('svg', 'dotgroups__dots', {
+    viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true', focusable: 'false',
+  });
+  for (let i = 0; i < total; i += 1) {
+    svg.appendChild(svgEl('circle', 'dotgroups__dot', {
+      cx: radius + Math.floor(i / rows) * pitch, cy: radius + (i % rows) * pitch, r: radius, 'data-hit': String(i < hits),
+    }));
+  }
+  return svg;
+}
+
+function dotgroupsRatioEl(ratio) {
+  const p = el('p', 'dotgroups__ratio');
+  p.appendChild(textEl('span', 'dotgroups__ratio-label', '비율'));
+  p.appendChild(textEl('span', 'dotgroups__ratio-value', ratio));
+  return p;
+}
+
+function dotgroupsGroupEl(group, index, flagged) {
+  const total = dotCount(group.total, DOTGROUPS_MAX_DOTS);
+  const hits = dotCount(group.hits, total);
+  const li = el('li', 'dotgroups__group');
+  li.dataset.pos = String(index);
+  li.dataset.flagged = String(flagged);
+  li.appendChild(textEl('h3', 'dotgroups__name', group.name));
+  if (flagged) li.appendChild(textEl('p', 'dotgroups__flag', group.flag));
+  appendIf(li, group.ratio, dotgroupsRatioEl);
+  li.appendChild(textEl('p', 'dotgroups__count', `${total}개 중 ${hits}개`));
+  li.appendChild(dotgroupsDotsEl(total, hits));
+  return li;
+}
+
+// flag는 한 그룹에만 쓴다(여러 개면 첫 번째만, 검증에서 경고).
+function dotgroupsGroupsEl(groups) {
+  const list = el('ul', 'dotgroups__groups');
+  const flaggedIndex = groups.findIndex((g) => !isMissing(g.flag));
+  groups.forEach((group, i) => list.appendChild(dotgroupsGroupEl(group, i, i === flaggedIndex)));
+  return list;
+}
+
+function dotgroupsAltEl(alt) {
+  const node = el('span', 'dotgroups__alt');
+  node.setAttribute('role', 'img');
+  node.setAttribute('aria-label', String(alt ?? ''));
+  return node;
+}
+
+function dotgroupsLegendEl(legend) {
+  const list = el('ul', 'dotgroups__legend');
+  DOTGROUPS_LEGEND_KINDS.filter((kind) => !isMissing(legend[kind])).forEach((kind) => {
+    const li = el('li', 'dotgroups__legend-item');
+    li.dataset.kind = kind;
+    if (kind !== 'unit') {
+      const swatch = el('span', 'dotgroups__swatch');
+      swatch.setAttribute('aria-hidden', 'true');
+      li.appendChild(swatch);
+    }
+    list.appendChild(appendRichText(li, legend[kind]));
+  });
+  return list;
+}
+
+function dotgroupsFactsEl(facts) {
+  const list = el('ul', 'dotgroups__facts');
+  facts.forEach((fact) => {
+    const li = el('li', 'dotgroups__fact');
+    appendIf(li, fact.value, (v) => textEl('span', 'dotgroups__fact-value', v));
+    appendIf(li, fact.text, (v) => textEl('span', 'dotgroups__fact-text', v));
+    list.appendChild(li);
+  });
+  return list;
+}
+
+function dotgroupsCaveatEl(raw) {
+  const caveat = objectOr(raw);
+  const lines = Array.isArray(caveat.lines) ? caveat.lines.slice(0, DOTGROUPS_MAX_CAVEAT_LINES) : [];
+  const box = el('div', 'dotgroups__caveat');
+  appendIf(box, caveat.heading, (v) => textEl('p', 'dotgroups__caveat-heading', v));
+  lines.forEach((line) => box.appendChild(textEl('p', 'dotgroups__caveat-line', line)));
+  return box;
+}
+
+function dotgroupsSummaryEl(summary) {
+  const facts = Array.isArray(summary.facts) ? summary.facts.slice(0, DOTGROUPS_FACTS_RANGE.max).map(objectOr) : [];
+  const aside = el('aside', 'dotgroups__summary');
+  appendIf(aside, summary.heading, (v) => textEl('h3', 'dotgroups__summary-heading', v));
+  aside.appendChild(dotgroupsFactsEl(facts));
+  appendIf(aside, summary.caveat, dotgroupsCaveatEl);
+  return aside;
+}
+
+function renderDotGroups(data, root) {
+  const groups = (Array.isArray(data.groups) ? data.groups : []).slice(0, DOTGROUPS_RANGE.max).map(objectOr);
+  root.appendChild(titleEl(data.title));
+  const wrap = el('div', 'slide__dot-groups');
+  const plot = el('div', 'dotgroups__plot');
+  plot.append(dotgroupsGroupsEl(groups), dotgroupsAltEl(data.alt), dotgroupsLegendEl(objectOr(data.legend)));
+  wrap.append(plot, dotgroupsSummaryEl(objectOr(data.summary)));
+  root.appendChild(wrap);
+}
+
+/* scenario-grid (v1.26) --------------------------------------------------- */
+// DOM: title → .slide__scenario-grid(table.sgrid__table → .sgrid__conclusion). cells는 행 우선 순서(data-pos 0~3).
+
+function sgridHeadEl(className, value, scope) {
+  const th = textEl('th', className, value);
+  th.scope = scope;
+  return th;
+}
+
+function sgridTheadEl(colHeads) {
+  const tr = el('tr');
+  tr.appendChild(el('td', 'sgrid__corner'));
+  colHeads.forEach((head) => tr.appendChild(sgridHeadEl('sgrid__colhead', head, 'col')));
+  const thead = el('thead');
+  thead.appendChild(tr);
+  return thead;
+}
+
+function sgridCellEl(raw, pos) {
+  const cell = objectOr(raw);
+  const td = el('td', 'sgrid__cell');
+  td.dataset.tone = pickAllowed(cell.tone, SGRID_TONES);
+  td.dataset.pos = String(pos);
+  SGRID_CELL_LIMITS.forEach(([field]) => appendIf(td, cell[field], (v) => textEl('p', `sgrid__${field}`, v)));
+  return td;
+}
+
+function sgridTbodyEl(rowHeads, cells) {
+  const tbody = el('tbody');
+  rowHeads.forEach((head, row) => {
+    const tr = el('tr', 'sgrid__row');
+    tr.appendChild(sgridHeadEl('sgrid__rowhead', head, 'row'));
+    for (let col = 0; col < SGRID_SIZE; col += 1) {
+      const pos = row * SGRID_SIZE + col;
+      tr.appendChild(sgridCellEl(cells[pos], pos));
+    }
+    tbody.appendChild(tr);
+  });
+  return tbody;
+}
+
+function sgridConclusionEl(conclusion) {
+  const box = el('div', 'sgrid__conclusion');
+  box.appendChild(textEl('p', 'sgrid__conclusion-text', conclusion.text));
+  appendIf(box, conclusion.note, (v) => textEl('p', 'sgrid__conclusion-note', v));
+  return box;
+}
+
+// 머리글이 모자라도 2×2 모양을 유지한다(누락은 검증에서 경고).
+function sgridHeads(list) {
+  return Array.from({ length: SGRID_SIZE }, (_, i) => (Array.isArray(list) ? list[i] : null));
+}
+
+function renderScenarioGrid(data, root) {
+  const table = el('table', 'sgrid__table');
+  table.append(
+    sgridTheadEl(sgridHeads(data.colHeads)),
+    sgridTbodyEl(sgridHeads(data.rowHeads), Array.isArray(data.cells) ? data.cells : []),
+  );
+  const wrap = el('div', 'slide__scenario-grid');
+  wrap.appendChild(table);
+  const conclusion = objectOr(data.conclusion);
+  if (!isMissing(conclusion.text)) wrap.appendChild(sgridConclusionEl(conclusion));
+  root.append(titleEl(data.title), wrap);
+}
+
 const RENDERERS = {
   cover: renderCover,
   section: renderSection,
@@ -2528,6 +2548,8 @@ const RENDERERS = {
   iceberg: renderIceberg,
   interview: renderInterview,
   contrast: renderContrast,
+  'dot-groups': renderDotGroups,
+  'scenario-grid': renderScenarioGrid,
 };
 
 /* 공통 필드 (kicker · source · step) -------------------------------------- */
@@ -2913,28 +2935,11 @@ function validateChart(slide, label) {
     return;
   }
   warnRange(label, 'chart.data', chart.data.length, CHART_DATA_RANGE);
-  if (chart.kind === 'hbar' && chart.data.length > HBAR.recommendedMax) {
-    console.warn(`[slides] ${label}: hbar chart.data ${chart.data.length}개 — ${HBAR.recommendedMax}개 이하를 권장합니다.`);
-  }
   chart.data.forEach((item, i) => {
     const data = item && typeof item === 'object' ? item : {};
     if (isMissing(data.label)) console.warn(`[slides] ${label}: chart.data[${i}] 필수 필드 "label" 누락`);
     warnTextLimits(data, `${label} chart.data[${i}]`, [['label', 10]]);
   });
-  validateBaseline(chart.baseline, label);
-}
-
-function validateBaseline(baseline, label) {
-  if (baseline === undefined) return;
-  if (!baseline || typeof baseline !== 'object') {
-    console.warn(`[slides] ${label}: chart.baseline은 { value, label } 객체여야 합니다 — 무시합니다.`);
-    return;
-  }
-  if (typeof baseline.value !== 'number' || !Number.isFinite(baseline.value)) {
-    console.warn(`[slides] ${label}: chart.baseline.value가 숫자가 아닙니다 (${JSON.stringify(baseline.value)}) — 기준선을 그리지 않습니다.`);
-  }
-  if (isMissing(baseline.label)) console.warn(`[slides] ${label}: chart.baseline 필수 필드 "label" 누락`);
-  else warnTextLimits(baseline, `${label} chart.baseline`, [['label', 16]]);
 }
 
 function validateComparison(slide, label) {
@@ -3283,38 +3288,38 @@ function validateDataPanels(slide, label) {
   validateDpanelLink(slide.link, label);
 }
 
-/* iceberg (v1.12) 검증 */
+/* iceberg (v1.20) 검증 */
 
-// 배열 필드의 개수·항목 필수 heading·글자 수를 검사한다.
-function validateIcebergItems(slide, label, field, range, limits) {
-  if (!warnArrayField(slide, label, field)) return;
-  const list = slide[field];
-  warnRange(label, field, list.length, range);
-  if (list.length > range.max) console.warn(`[slides] ${label}: ${field}는 앞의 ${range.max}개만 표시합니다.`);
+// 개수가 정해진 배열 필드를 검사하고, 항목마다 필수 필드와 글자 수를 확인한다.
+function validateIcebergList(owner, label, field, { count, required, limits }, validateItem) {
+  if (!warnArrayField(owner, label, field)) return;
+  const list = owner[field];
+  if (list.length !== count) {
+    console.warn(`[slides] ${label}: ${field} ${list.length}개 — 정확히 ${count}개여야 합니다.${list.length > count ? ` 앞 ${count}개만 표시합니다.` : ''}`);
+  }
   list.forEach((item, i) => {
     const data = objectOr(item);
     const name = `${label} ${field}[${i}]`;
-    if (isMissing(data.heading)) console.warn(`[slides] ${name}: 필수 필드 "heading" 누락`);
+    required.filter((key) => isMissing(data[key]))
+      .forEach((key) => console.warn(`[slides] ${name}: 필수 필드 "${key}" 누락`));
     warnTextLimits(data, name, limits);
-    if (field === 'above') warnAllowed(name, 'tone', data.tone, ICEBERG_TONES);
+    validateItem?.(data, name);
   });
 }
 
-function validateIcebergFlow(slide, label) {
-  if (slide.flow == null || !warnArrayField(slide, label, 'flow')) return;
-  warnRange(label, 'flow', slide.flow.length, ICEBERG_FLOW_RANGE);
-  slide.flow.forEach((step, i) => {
-    if (typeof step !== 'string') console.warn(`[slides] ${label}: flow[${i}]는 문자열이어야 합니다.`);
-    else if (step.length > ICEBERG_LIMITS.flowStep) {
-      console.warn(`[slides] ${label}: flow[${i}] ${step.length}자 — ${ICEBERG_LIMITS.flowStep}자 이내여야 합니다.`);
-    }
+function validateIcebergLayer(layer, name) {
+  validateIcebergList(layer, name, 'items', {
+    count: ICEBERG_LAYER_ITEMS, required: ['heading'], limits: ICEBERG_LIMITS.node,
   });
 }
 
 function validateIceberg(slide, label) {
-  validateIcebergItems(slide, label, 'above', ICEBERG_ABOVE_RANGE, ICEBERG_LIMITS.above);
-  validateIcebergItems(slide, label, 'below', ICEBERG_BELOW_RANGE, ICEBERG_LIMITS.below);
-  validateIcebergFlow(slide, label);
+  validateIcebergList(slide, label, 'above', {
+    count: ICEBERG_ABOVE_COUNT, required: ['heading'], limits: ICEBERG_LIMITS.above,
+  }, (item, name) => warnAllowed(name, 'tone', item.tone, ICEBERG_TONES));
+  validateIcebergList(slide, label, 'below', {
+    count: ICEBERG_LAYER_COUNT, required: ['layer', 'items'], limits: ICEBERG_LIMITS.layer,
+  }, validateIcebergLayer);
   // background는 normalizeBackground가 허용 타입 검사로 경고·무시한다.
   if (slide.image != null) console.warn(`[slides] ${label}: iceberg 타입은 image를 쓰지 않습니다 — 무시합니다.`);
 }
@@ -3434,6 +3439,96 @@ function validateContrast(slide, label) {
   if (slide.image != null) console.warn(`[slides] ${label}: contrast 타입은 image를 쓰지 않습니다 — 무시합니다.`);
 }
 
+/* dot-groups (v1.22) 검증 */
+
+function warnMissingFields(data, name, fields) {
+  fields.filter((field) => isMissing(data[field]))
+    .forEach((field) => console.warn(`[slides] ${name}: 필수 필드 "${field}" 누락`));
+}
+
+// ratio는 hits/total을 소수 첫째 자리로 반올림한 백분율과 같아야 한다.
+function validateDotRatio({ total, hits, ratio }, name) {
+  const expected = `${(Math.round((hits * 1000) / total) / 10).toFixed(1)}%`;
+  if (!isMissing(ratio) && ratio !== expected) {
+    console.warn(`[slides] ${name}: ratio ${JSON.stringify(ratio)} — hits/total 계산값 "${expected}"와 다릅니다.`);
+  }
+}
+
+function validateDotGroup(group, name) {
+  warnMissingFields(group, name, ['name', 'total', 'hits', 'ratio']);
+  const { total, hits } = group;
+  if (!Number.isInteger(total) || total < 1 || !Number.isInteger(hits) || hits < 0) {
+    console.warn(`[slides] ${name}: total은 1 이상, hits는 0 이상의 정수여야 합니다.`);
+  } else if (hits > total) {
+    console.warn(`[slides] ${name}: hits ${hits} — total ${total}보다 클 수 없습니다.`);
+  } else {
+    validateDotRatio(group, name);
+  }
+}
+
+function validateDotGroupList(slide, label) {
+  if (!Array.isArray(slide.groups)) return; // 배열 여부·개수는 COUNT_LIMITS 검사가 경고한다.
+  const groups = slide.groups.map(objectOr);
+  groups.forEach((group, i) => validateDotGroup(group, `${label} groups[${i}]`));
+  const sum = groups.reduce((acc, g) => acc + (Number.isInteger(g.total) ? g.total : 0), 0);
+  if (sum > DOTGROUPS_MAX_DOTS) console.warn(`[slides] ${label}: groups total 합계 ${sum} — ${DOTGROUPS_MAX_DOTS} 이하여야 합니다.`);
+  if (groups.filter((g) => !isMissing(g.flag)).length > 1) {
+    console.warn(`[slides] ${label}: flag는 1개 그룹에만 쓸 수 있습니다 — 첫 번째만 표시합니다.`);
+  }
+}
+
+function validateDotSummary(summary, label) {
+  const name = `${label} summary`;
+  warnMissingFields(summary, name, ['heading', 'facts']);
+  if (warnArrayField(summary, name, 'facts')) {
+    warnRange(name, 'facts', summary.facts.length, DOTGROUPS_FACTS_RANGE);
+    summary.facts.forEach((fact, i) => warnMissingFields(objectOr(fact), `${name} facts[${i}]`, ['value', 'text']));
+  }
+  const caveat = objectOr(summary.caveat);
+  if (warnArrayField(caveat, `${name} caveat`, 'lines') && caveat.lines.length > DOTGROUPS_MAX_CAVEAT_LINES) {
+    console.warn(`[slides] ${name} caveat: lines ${caveat.lines.length}개 — 최대 ${DOTGROUPS_MAX_CAVEAT_LINES}개입니다.`);
+  }
+}
+
+function validateDotGroups(slide, label) {
+  validateDotGroupList(slide, label);
+  warnMissingFields(objectOr(slide.legend), `${label} legend`, DOTGROUPS_LEGEND_KINDS);
+  validateDotSummary(objectOr(slide.summary), label);
+}
+
+/* scenario-grid (v1.26) 검증 */
+
+function warnExactCount(slide, label, field, count) {
+  if (!warnArrayField(slide, label, field)) return [];
+  const list = slide[field];
+  if (list.length !== count) console.warn(`[slides] ${label}: ${field} ${list.length}개 — 정확히 ${count}개여야 합니다.`);
+  return list;
+}
+
+function validateSgridHeads(slide, label, field) {
+  const heads = warnExactCount(slide, label, field, SGRID_SIZE);
+  heads.forEach((head, i) => {
+    if (isMissing(head)) console.warn(`[slides] ${label}: ${field}[${i}]가 비어 있습니다.`);
+    warnTextLimits({ [`${field}[${i}]`]: head }, label, [[`${field}[${i}]`, SGRID_HEAD_LIMIT]]);
+  });
+}
+
+function validateScenarioGrid(slide, label) {
+  validateSgridHeads(slide, label, 'colHeads');
+  validateSgridHeads(slide, label, 'rowHeads');
+  warnExactCount(slide, label, 'cells', SGRID_SIZE * SGRID_SIZE).forEach((raw, i) => {
+    const cell = objectOr(raw);
+    const name = `${label} cells[${i}]`;
+    warnMissingFields(cell, name, ['name', 'text', 'result', 'tone']);
+    warnTextLimits(cell, name, SGRID_CELL_LIMITS);
+    warnAllowed(name, 'tone', cell.tone, SGRID_TONES);
+  });
+  if (slide.conclusion == null) return;
+  const conclusion = objectOr(slide.conclusion);
+  warnMissingFields(conclusion, `${label} conclusion`, ['text']);
+  warnTextLimits(conclusion, `${label} conclusion`, SGRID_CONCLUSION_LIMITS);
+}
+
 const TYPE_VALIDATORS = {
   contrast: validateContrast,
   interview: validateInterview,
@@ -3453,6 +3548,8 @@ const TYPE_VALIDATORS = {
   pillars: validatePillars,
   roc: validateRoc,
   'data-panels': validateDataPanels,
+  'dot-groups': validateDotGroups,
+  'scenario-grid': validateScenarioGrid,
 };
 
 // meta.steps → 문자열 배열 (검증 경고 포함)
@@ -3675,7 +3772,6 @@ function goTo(index) {
   syncHash();
   updateNotesWindow();
   drawTreesIn(state.elements[state.current]); // 숨김 중 측정하지 못한 선을 활성화 시 다시 그린다
-  measureBaselineTagsIn(state.elements[state.current]); // 기준선 라벨 pill 실측(숨김 중 0이었으면 여기서 보정)
 }
 
 const next = () => goTo(state.current + 1);
@@ -3783,7 +3879,6 @@ function onBeforePrint() {
   state.printing = true;
   clearScale();
   drawTreesIn(dom.deck); // 인쇄 레이아웃 기준으로 모든 tree 선을 다시 그린다
-  measureBaselineTagsIn(dom.deck);
 }
 
 function onAfterPrint() {
@@ -3834,8 +3929,6 @@ async function init() {
     goTo(indexFromHash());
     observeTrees();
     observeRedesignLoops();
-    measureBaselineTagsIn(dom.deck);
-    document.fonts?.ready.then(() => measureBaselineTagsIn(dom.deck)); // 웹폰트 적용 후 폭 재측정
   } catch (error) {
     showError(error);
   }

@@ -7,7 +7,8 @@
      으로 건다. 끝나면 theme.css 값으로 돌아가므로 최종 프레임 = 기존 레이아웃.
    - 퇴장 · 연속 넘김 · 인쇄 · 끄기(M) 시 즉시 정리: 인라인 스타일 제거, 카운트업 문자열 복원.
    - 끄기: ?motion=off 또는 localStorage motion=off. 단축키 M(KeyM)으로 토글.
-   - 모션 감소(prefers-reduced-motion): 빌드 없이 슬라이드 200ms 페이드만.
+   - 모션 감소(prefers-reduced-motion): 빌드 없이 슬라이드 200ms 페이드만
+     (dot-groups · scenario-grid는 페이드도 없이 최종 화면 즉시 표시).
    - 부록(references 타입 또는 kicker가 "부록/Appendix"로 시작하는 장과 그 뒤): 빌드 없음
      (theme.css의 기본 페이드 전환만).
    ========================================================================== */
@@ -16,6 +17,7 @@ const EASE = 'var(--motion-ease)';
 const EASE_POINTS = [0.2, 0.7, 0.2, 1]; // --motion-ease와 같은 값 (카운트업 동기화)
 const BUILD_BUDGET = 1500; // 한 장의 빌드 최대 시간(ms)
 const STORAGE_KEY = 'motion';
+const INSTANT_WHEN_REDUCED = new Set(['dot-groups', 'scenario-grid']); // 모션 감소 시 페이드도 없음
 const APPENDIX_KICKER = /^\s*(부록|appendix)/i;
 
 const state = {
@@ -368,35 +370,49 @@ const builders = {
     footer(b, s, 1000);
   },
 
-  /* iceberg (5) — 수면 위 라벨 → 수면 아래 연결선 그리기 + 점 팝 → 노드 순차 */
+  /* iceberg (5, v1.23) — 그림 → 사업 1 → 화살표 그리기 + 전환 문구 → 사업 2
+     → 수면 아래: 연결선 · 점이 y에 비례해 위에서 아래로 번지고, 위층 → 아래층 순으로 이름 · 노드 상승.
+     층 경계선(.iceberg__divider)은 그림과 함께 페이드. */
   iceberg(b, s) {
+    b.budget = 1700;
+    const num = (el, k) => Number(el.getAttribute(k)) || 0;
     const start = header(b, s);
     b.play($(s, '.iceberg__art'), 'm-fade', { delay: 80, dur: 500 });
-    stagger(b, $$(s, '.iceberg__item'), { start: start + 40, step: 90, dur: 450 });
 
-    const links = $$(s, '.iceberg__link');
-    const ys = links.map((l) => Math.min(Number(l.getAttribute('y1')) || 0, Number(l.getAttribute('y2')) || 0));
+    const items = $$(s, '.iceberg__item');
+    b.play(items[0], 'm-rise', { delay: start, dur: 420 });
+    const arrow = $(s, '.iceberg__arrow');
+    const arrowLen = arrow ? pathLength(arrow) : 0;
+    if (arrowLen) {
+      // +8: 둥근 끝(cap)이 미리 보이지 않게
+      b.play(arrow, 'm-draw', { delay: 400, dur: 300, vars: { '--m-len': `${(arrowLen + 8).toFixed(1)}px` } });
+    }
+    b.play($(s, '.iceberg__arrowhead'), 'm-fade', { delay: 600, dur: 200 });
+    b.play($(s, '.iceberg__transition'), 'm-rise', { delay: 440, dur: 400 });
+    b.play(items[1], 'm-rise', { delay: 620, dur: 420 });
+
+    // 네트워크: 선과 점이 같은 y 범위를 써서 함께 내려간다. 선은 (x1, y1)에서 그려지므로 그 점이 나온 직후 시작
+    const links = $$(s, '.iceberg__link').map((el) => ({ el, y: num(el, 'y1') }));
+    const dots = $$(s, '.iceberg__dot').map((el) => ({ el, y: num(el, 'cy') }));
+    const ys = [...links, ...dots].map(({ y }) => y);
     const yMin = Math.min(...ys);
     const ySpan = Math.max(1, Math.max(...ys) - yMin);
-    links.forEach((line, i) => {
-      const len = lineLength(line);
+    const spreadAt = (y) => 750 + ((y - yMin) / ySpan) * 500;
+    links.forEach(({ el, y }) => {
+      const len = lineLength(el);
       if (!len) return;
-      b.play(line, 'm-draw', {
-        delay: 620 + ((ys[i] - yMin) / ySpan) * 300,
-        dur: 380,
-        vars: { '--m-len': `${len.toFixed(1)}px` },
-      });
+      b.play(el, 'm-draw', { delay: spreadAt(y) + 40, dur: 360, vars: { '--m-len': `${(len + 4).toFixed(1)}px` } });
     });
-    const dots = $$(s, '.iceberg__dot');
-    const cys = dots.map((d) => Number(d.getAttribute('cy')) || 0);
-    const cMin = Math.min(...cys);
-    const cSpan = Math.max(1, Math.max(...cys) - cMin);
-    dots.forEach((dot, i) => {
-      b.play(dot, 'm-pop', { delay: 760 + ((cys[i] - cMin) / cSpan) * 360, dur: 260 });
+    dots.forEach(({ el, y }) => b.play(el, 'm-pop', { delay: spreadAt(y), dur: 260 }));
+    // 후광은 같은 좌표의 점과 같은 시각에 페이드만
+    $$(s, '.iceberg__glow').forEach((el) => b.play(el, 'm-fade', { delay: spreadAt(num(el, 'cy')), dur: 260 }));
+
+    [750, 1030].forEach((at, layer) => {
+      const root = $(s, `.iceberg__layer[data-layer="${layer}"]`);
+      if (!root) return;
+      b.play($(root, '.iceberg__layer-name'), 'm-rise', { delay: at, dur: 360 });
+      stagger(b, $$(root, '.iceberg__node'), { start: at + 90, step: 60, dur: 380, last: b.budget });
     });
-    stagger(b, $$(s, '.iceberg__node'), { start: 720, step: 80, dur: 420 });
-    const foot = $(s, '.iceberg__footer');
-    if (foot) b.play(foot, 'm-rise', { delay: 1050, dur: 420 });
     footer(b, s, 1000);
   },
 
@@ -448,14 +464,13 @@ const builders = {
     footer(b, s, 1000);
   },
 
-  /* chart (9) — 막대가 기준선에서 자람(강조 막대 마지막), 값은 막대 끝을 따라가며 카운트업,
-     그다음 평균 기준선 · 라벨 pill · 메모 카드 */
+  /* chart (bar · line) — 막대가 축에서 자람(강조 막대 마지막), 값은 막대 끝을 따라가며 카운트업,
+     선은 그려진 뒤 점 팝, 그다음 단위 · 캡션 */
   chart(b, s) {
     const start = header(b, s);
     const fig = $(s, '.slide__chart');
     if (!fig) return;
     const svg = $(fig, 'svg.chart');
-    const kind = fig.dataset.kind || 'bar';
     b.play(fig, 'm-fade', { delay: start - 80, dur: 400 });
     b.playAll($$(fig, '.chart__axis'), 'm-fade', { delay: start, dur: 300 });
     stagger(b, $$(fig, '.chart__label'), { start: start + 40, step: 60, dur: 350, name: 'm-fade' });
@@ -471,13 +486,11 @@ const builders = {
     order.forEach((bar, k) => {
       const delay = barStart + k * gap;
       barsEnd = Math.max(barsEnd, delay + barDur);
-      b.play(bar, kind === 'hbar' ? 'm-grow-x' : 'm-grow-y', { delay, dur: barDur });
+      b.play(bar, 'm-grow-y', { delay, dur: barDur });
       const value = values[bars.indexOf(bar)];
       if (!value) return;
-      const w = Number(bar.getAttribute('width')) || 0;
       const h = Number(bar.getAttribute('height')) || 0;
-      const vars = kind === 'hbar' ? { '--m-dx': `${-w}px`, '--m-dy': '0px' } : { '--m-dx': '0px', '--m-dy': `${h}px` };
-      b.play(value, 'm-ride', { delay, dur: barDur, vars });
+      b.play(value, 'm-ride', { delay, dur: barDur, vars: { '--m-dy': `${h}px` } });
       b.count(value, { delay, dur: barDur });
     });
 
@@ -495,12 +508,35 @@ const builders = {
     }
 
     const after = Math.min(barsEnd - 120, BUILD_BUDGET - 400);
-    b.playAll($$(fig, '.chart__baseline'), 'm-fade', { delay: after, dur: 300 });
-    b.playAll($$(fig, '.chart__baseline-tag'), 'm-pop', { delay: after + 40, dur: 280 });
     b.play($(fig, '.chart__unit'), 'm-fade', { delay: after - 100, dur: 300 });
     b.play($(fig, '.slide__caption'), 'm-rise', { delay: after + 80, dur: 320 });
     if (svg && !bars.length && !lines.length) b.play(svg, 'm-fade', { delay: start, dur: 450 });
     footer(b, s, 900);
+  },
+
+  /* dot-groups (9, v1.22) — 전체 3초, 본문은 페이드와 색 전환만.
+     0~0.6s 왼쪽 카드 전체(점은 모두 회색) → 0.6~1.7s 그룹별 해당 점 회색→강조색 + 비율 카운트업
+     → 1.7~2.2s 표시 문구 → 2.2~3.0s 결론 카드 */
+  'dot-groups'(b, s) {
+    b.budget = 3000;
+    header(b, s);
+    footer(b, s, 200);
+    b.play($(s, '.dotgroups__plot'), 'm-fade', { dur: 600 }); // 이름 · 점 · 범례는 카드와 함께
+
+    const groupDur = 700;
+    const tintDur = 160;
+    $$(s, '.dotgroups__group').forEach((group, g) => {
+      const at = 600 + g * 200;
+      b.play($(group, '.dotgroups__ratio'), 'm-fade', { delay: at, dur: 300 });
+      b.play($(group, '.dotgroups__count'), 'm-fade', { delay: at, dur: 300 });
+      b.count($(group, '.dotgroups__ratio-value'), { delay: at, dur: groupDur });
+      const hits = $$(group, '.dotgroups__dot[data-hit="true"]');
+      const step = hits.length > 1 ? (groupDur - tintDur) / (hits.length - 1) : 0;
+      hits.forEach((dot, i) => b.play(dot, 'm-tint', { delay: at + i * step, dur: tintDur }));
+    });
+
+    b.playAll($$(s, '.dotgroups__flag'), 'm-fade', { delay: 1700, dur: 500 });
+    b.play($(s, '.dotgroups__summary'), 'm-fade', { delay: 2200, dur: 800 });
   },
 
   /* roc (10) — 보조 곡선 → 대표 곡선(마지막) 닦아내며 그리기, AUC 0.00 → 값 카운트업 */
@@ -559,7 +595,19 @@ const builders = {
     footer(b, s, 1100);
   },
 
-  /* matrix (12) — 축 → 사분면(위험 카드는 마지막) → 결과 pill 팝 */
+  /* scenario-grid (12, v1.26) — 전체 2초, 페이드만(제목 포함).
+     제목 → 위 · 왼쪽 머리글 → 칸 4개(data-pos 순서) → 결론 띠 → 출처 */
+  'scenario-grid'(b, s) {
+    b.budget = 2000;
+    b.playAll($$(s, '.stepbar, .slide__kicker, .slide__title'), 'm-fade', { dur: 450 });
+    b.playAll($$(s, '.sgrid__corner, .sgrid__colhead, .sgrid__rowhead'), 'm-fade', { delay: 300, dur: 400 });
+    const cells = $$(s, '.sgrid__cell').sort((a, c) => Number(a.dataset.pos) - Number(c.dataset.pos));
+    stagger(b, cells, { start: 600, step: 220, dur: 420, name: 'm-fade', last: b.budget });
+    b.play($(s, '.sgrid__conclusion'), 'm-fade', { delay: 1500, dur: 420 });
+    footer(b, s, 1600);
+  },
+
+  /* matrix (본문에서 쓰는 장 없음, 부록은 빌드 없음) — 축 → 사분면(위험 카드는 마지막) → 결과 pill 팝 */
   matrix(b, s) {
     const start = header(b, s);
     b.playAll($$(s, '.matrix__axis'), 'm-fade', { delay: start, dur: 400 });
@@ -575,7 +623,7 @@ const builders = {
     footer(b, s, 1050);
   },
 
-  /* comparison (13) — 행 단위 위→아래, 권장(강조) 행은 마지막에 */
+  /* comparison (표 — 본문은 14장 roadmap만, 부록은 빌드 없음) — 행 단위 위→아래, 권장(강조) 행은 마지막에 */
   comparison(b, s) {
     const start = header(b, s);
     const table = $(s, '.slide__table');
@@ -647,7 +695,7 @@ function roadmapBuild(b, s, table, start) {
   footer(b, s, 1000);
 }
 
-/* process comparison (14, v1.18) — AS-IS 띠 한 덩어리(약하게) → 구분선 → TO-BE 머리
+/* process comparison (13, v1.18) — AS-IS 띠 한 덩어리(약하게) → 구분선 → TO-BE 머리
    → 카드 1→4(사이 화살표, 카드 안 AI → 사람) → 순환 화살표 그리기 + 화살촉 → 핵심 메시지.
    .redesign__step / .redesign__section에는 끝난 뒤 남는 transform이 없다(fill backwards). */
 function redesignBuild(b, s) {
@@ -767,6 +815,10 @@ function enter(slide, index, dir) {
   void slide.offsetWidth; // 같은 장 재입장 시 애니메이션이 다시 시작되도록 스타일 확정
   b.start = performance.now();
 
+  if (state.reduced && INSTANT_WHEN_REDUCED.has(slide.dataset.type)) {
+    state.build = null; // 페이드 없이 최종 화면 즉시 표시
+    return;
+  }
   if (state.reduced) {
     // 모션 감소: 빌드 없이 짧은 페이드만 (.slide에는 opacity만 — transform 불가침)
     b.play(slide, 'm-fade', { dur: 200, ease: 'ease-out' });

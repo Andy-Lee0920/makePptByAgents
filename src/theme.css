@@ -12,6 +12,21 @@
 /* 18장(#beyond-money) 제목 전용 명조 */
 @import url("https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&display=swap");
 
+/* 디스플레이 숫자 옆 기호 전용 별칭.
+   Fraunces Light(opsz 144)의 + ~ → 등은 헤어라인 수준으로 가늘어 원거리에서 사라진다.
+   unicode-range로 해당 기호만 Pretendard(산세리프 균일 획)로 교체한다.
+   font-weight를 단일 값 500으로 선언 → 요청 weight(300~500)와 무관하게 wght 500으로 렌더링.
+   덱의 value 필드에 쓰인 기호: + (1조 원+, 1,700만+), ~ (2026.8~), → (28→40). − ± 는 예비. */
+@font-face {
+  font-family: "Display Symbols";
+  src: url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2")
+    format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+002B, U+007E, U+00B1, U+2192, U+2212;
+}
+
 /* --------------------------------------------------------------------------
    1. 디자인 토큰
    -------------------------------------------------------------------------- */
@@ -60,8 +75,9 @@
     BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕",
     system-ui, sans-serif;
   --font-body: var(--font-heading);
-  /* 숫자·라틴은 Fraunces, 한글 글리프는 Pretendard로 폴백 */
-  --font-display: "Fraunces", var(--font-heading);
+  /* 기호(+ ~ → ± −)는 Display Symbols(Pretendard 500), 숫자·라틴은 Fraunces,
+     한글 글리프는 Pretendard로 폴백 */
+  --font-display: "Display Symbols", "Fraunces", var(--font-heading);
 
   /* 타이포 스케일 (1920x1080 기준, px 고정) */
   --fs-display: 128px; /* 표지 제목 */
@@ -1046,11 +1062,6 @@ body {
   --chart-neutral: var(--stone-400);
   --chart-highlight: var(--color-primary);
   --chart-axis: var(--stone-500);
-  --chart-baseline: var(
-    --ink-600
-  ); /* v1.6 기준선: 바탕 대비 5.9:1, 회색 막대·초록 강조와 구분 */
-  --chart-baseline-tag-bg: #e3e2dd; /* 기준선 라벨 pill: 기준선색 12% on 바탕 (불투명) */
-  --chart-baseline-tag-text: var(--ink-600); /* pill 위 대비 약 5.0:1 */
   --table-highlight: rgba(11, 107, 67, 0.06);
 }
 
@@ -1061,9 +1072,6 @@ body {
   --chart-neutral: rgba(238, 240, 234, 0.26);
   --chart-highlight: var(--green-300);
   --chart-axis: rgba(238, 240, 234, 0.4);
-  --chart-baseline: #c4ccc6; /* 다크 바탕 대비 약 10.7:1 */
-  --chart-baseline-tag-bg: #2c3631; /* 기준선색 16% on #0f1a15 */
-  --chart-baseline-tag-text: #c4ccc6; /* pill 위 대비 약 7.5:1 */
   --table-highlight: rgba(134, 214, 166, 0.08);
 }
 
@@ -1073,9 +1081,6 @@ body {
   --chart-neutral: rgba(255, 255, 255, 0.32);
   --chart-highlight: var(--lime-100);
   --chart-axis: rgba(255, 255, 255, 0.55);
-  --chart-baseline: #e6f0ea; /* 초록 바탕 대비 약 7.3:1, 라임 강조와 구분 */
-  --chart-baseline-tag-bg: #2e7255; /* 기준선색 16% on #0b5a39 */
-  --chart-baseline-tag-text: #e6f0ea; /* pill 위 대비 약 5.0:1 */
   --table-highlight: rgba(255, 255, 255, 0.08);
 }
 
@@ -1532,46 +1537,6 @@ body {
   font-size: 24px;
   font-weight: 500;
   letter-spacing: 0.04em;
-}
-
-/* v1.6 기준선 (chart.baseline) — 막대 위에 그려지는 점선 + 오른쪽 끝 라벨 */
-.chart__baseline {
-  fill: none;
-  stroke: var(--chart-baseline, var(--color-muted));
-  stroke-width: 2.5px;
-  stroke-dasharray: 10 8;
-  stroke-linecap: butt;
-  vector-effect: non-scaling-stroke;
-  shape-rendering: geometricPrecision;
-}
-
-.chart__baseline-label {
-  fill: var(--chart-baseline, var(--color-muted));
-  font-family: var(--font-body);
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  /* 막대와 겹쳐도 읽히도록 바탕색 헤일로 */
-  paint-order: stroke fill;
-  stroke: var(--color-bg);
-  stroke-width: 8px;
-  stroke-linejoin: round;
-}
-
-/* 기준선 라벨 pill (app.js: g.chart__baseline-tag > rect.chart__baseline-tag-bg[rx = h/2] + text).
-   rect 기본 fill은 검정이므로 반드시 지정. pill 위에서는 헤일로 불필요 → stroke 제거. */
-.chart__baseline-tag-bg {
-  fill: var(--chart-baseline-tag-bg);
-  stroke: var(--chart-baseline);
-  stroke-width: 1px;
-  stroke-opacity: 0.35;
-  vector-effect: non-scaling-stroke;
-}
-
-.chart__baseline-tag .chart__baseline-label {
-  fill: var(--chart-baseline-tag-text);
-  stroke: none;
-  paint-order: normal;
 }
 
 .slide__chart .slide__caption {
@@ -3789,7 +3754,6 @@ body {
   --color-good: var(--green-200);
   --color-warn: #f5d38a;
   --chart-neutral: rgba(246, 244, 239, 0.4);
-  --chart-baseline: #d3d8d2;
   --table-highlight: rgba(169, 229, 193, 0.12);
   --slide-background: var(--night-900);
 }
@@ -3843,7 +3807,6 @@ body {
   --color-good: var(--green-900);
   --color-warn: #6b4600;
   --chart-neutral: rgba(18, 21, 19, 0.3);
-  --chart-baseline: #2f3431;
   --table-highlight: rgba(11, 74, 48, 0.08);
   --slide-background: var(--paper-100);
 }
@@ -6388,7 +6351,7 @@ body .nav:focus-within {
   }
 }
 
-/* ---- 12장 one-sided-fails · 15장 fallbacks (matrix, 칸마다 칩 1개) ----------------
+/* ---- fallbacks (matrix, 칸마다 칩 1개) ----------------
    칩 1개 = 이 장의 결론(실패/대응) → 칸 내용 세로 가운데, 칩을 가장 큰 채움 블록으로.
    칩 색: 기본·accent = 초록 채움, danger = 빨강 채움, muted = 테두리만. 글자는 바탕색(밝은색).
    (A2 등 칩 여러 개 칸, 11장 four-futures는 범위 밖)
@@ -6397,13 +6360,13 @@ body .nav:focus-within {
      최장 위험 25자 x 30 ≈ 750 (1줄) · 최장 칩 15자 x 38 + 56 ≈ 626 (1줄)
    칸 < 300 (최악 257, 안쪽 213):
      라벨 30 37.5 + 8 + 위험 28 2줄 78.4 + 8 + 8 + 칩 34*1.3 + 10*2 + 4 = 68.2 → 208 (<= 213) ---- */
-:is(#one-sided-fails, #fallbacks)
+#fallbacks
   .quadrant:has(> .quadrant__items > li:only-child) {
   justify-content: center;
   gap: 8px;
 }
 
-:is(#one-sided-fails, #fallbacks)
+#fallbacks
   .quadrant:has(> .quadrant__items > li:only-child)
   > .quadrant__text {
   font-size: 28px;
@@ -6411,13 +6374,13 @@ body .nav:focus-within {
   color: var(--color-muted);
 }
 
-:is(#one-sided-fails, #fallbacks)
+#fallbacks
   .quadrant:has(> .quadrant__items > li:only-child)
   > .quadrant__items {
   margin-top: 8px;
 }
 
-:is(#one-sided-fails, #fallbacks) .quadrant__items > li:only-child {
+#fallbacks .quadrant__items > li:only-child {
   max-width: 100%;
   padding: 10px 22px;
   border: 2px solid var(--color-primary);
@@ -6429,7 +6392,7 @@ body .nav:focus-within {
   letter-spacing: -0.01em;
 }
 
-:is(#one-sided-fails, #fallbacks)
+#fallbacks
   .quadrant[data-tone="danger"]
   .quadrant__items
   > li:only-child {
@@ -6438,7 +6401,7 @@ body .nav:focus-within {
   color: var(--color-bg);
 }
 
-:is(#one-sided-fails, #fallbacks)
+#fallbacks
   .quadrant[data-tone="muted"]
   .quadrant__items
   > li:only-child {
@@ -6449,28 +6412,28 @@ body .nav:focus-within {
 
 /* 칸 자신은 자기 컨테이너를 조회할 수 없으므로 간격은 자식 margin으로 조정 */
 @container quadrant (min-height: 300px) {
-  :is(#one-sided-fails, #fallbacks)
+  #fallbacks
     .quadrant:has(> .quadrant__items > li:only-child)
     > .quadrant__text {
     margin-top: 2px;
     font-size: 30px;
   }
 
-  :is(#one-sided-fails, #fallbacks)
+  #fallbacks
     .quadrant:has(> .quadrant__items > li:only-child)
     > .quadrant__items {
     margin-top: 12px;
   }
 
-  :is(#one-sided-fails, #fallbacks) .quadrant__items > li:only-child {
+  #fallbacks .quadrant__items > li:only-child {
     padding: 14px 28px;
     font-size: 38px;
   }
 }
 
 /* ==========================================================================
-   18. 스키마 v1.7 — 1:1:1 대체 포맷 (3.19 a~d)
-   (a) chart hbar · (b) process stairs · (c) equation · (d) pillars
+   18. 스키마 v1.7 — 1:1:1 대체 포맷 (3.19 b~d)
+   (b) process stairs · (c) equation · (d) pillars
    높이 예산 기준 (캔버스 920 = 1080 - 80 x 2)
      kicker 22*1.3 + 20 = 48.6 · 제목 1줄 64*1.2 + 40 = 116.8 (2줄 193.6) · source 2줄 18 + 12 + 26*1.3*2 = 97.6
      → 본문 최악 580.2 (제목 2줄 + source 2줄) / 흔한 경우 657~755
@@ -6523,71 +6486,6 @@ body .nav:focus-within {
 .slide--equation .slide__kicker::before,
 .slide--pillars .slide__kicker::before {
   background: currentColor;
-}
-
-/* --------------------------------------------------------------------------
-   18-a. chart hbar (8장 screening) — app.js HBAR 기하 그대로, 막대만 굵게
-   viewBox 1600 x 640, 플롯 y 72~584. 2개: 행 256u, 막대 96u → scaleY 1.5 = 144u (행 간 여백 112u)
-                                     3개: 행 170.7u, 96u → 1.2 = 115u (여백 55u). 4개 이상은 그대로.
-   transform-box: fill-box → 막대 자기 중심 기준 확대라 값 · 라벨의 세로 중심(cy)과 계속 맞는다.
-   글자: 라벨 34u 굵게(본문색) · 값 40u 굵게 · 강조 막대의 값 = 강조색. "44%" 40u ≈ 80u < 값 여백 200u
-   -------------------------------------------------------------------------- */
-.slide__chart[data-kind="hbar"] .chart__bar {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.slide__chart[data-kind="hbar"]
-  .chart:not(:has(> .chart__bar:nth-of-type(3)))
-  > .chart__bar {
-  transform: scaleY(1.5);
-}
-
-.slide__chart[data-kind="hbar"]
-  .chart:has(> .chart__bar:nth-of-type(3)):not(
-    :has(> .chart__bar:nth-of-type(4))
-  )
-  > .chart__bar {
-  transform: scaleY(1.2);
-}
-
-.slide__chart[data-kind="hbar"] .chart__label {
-  fill: var(--color-text);
-  font-size: 34px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.slide__chart[data-kind="hbar"] .chart__value {
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-
-/* app.js 순서: rect → value → label (막대마다) */
-.slide__chart[data-kind="hbar"] .chart__bar--highlight + .chart__value {
-  fill: var(--chart-highlight);
-}
-
-.slide__chart[data-kind="hbar"]
-  .chart__bar--highlight
-  + .chart__value
-  + .chart__label {
-  font-weight: 700;
-}
-
-.slide__chart[data-kind="hbar"] .chart__baseline {
-  stroke-width: 3px;
-  stroke-dasharray: 12 9;
-}
-
-.slide__chart[data-kind="hbar"] .chart__baseline-label {
-  font-size: 30px;
-  font-weight: 700;
-}
-
-.slide__chart[data-kind="hbar"] .chart__unit {
-  letter-spacing: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -8348,98 +8246,109 @@ svg.roc {
 }
 
 /* ==========================================================================
-   21. 레이아웃: iceberg — 빙산 모델 (v1.12, 3.22 · 5장 #how-a-then-b)
-   레퍼런스 references/5pg_slide_concept.png — 구성만 따르고 색은 덱 초록 계열.
-   스택: .slide__iceberg(z 0: svg → 라벨) < kicker · 제목 · 부제 · footer(z 1) < stepbar(z 3)
-   좌표(캔버스 = SVG viewBox 1920x1080): 수면 y 500, 봉우리 (1180,290) · (900,360), 바닥 y <= 860
-   세로 예산(제목 1줄)
-     kicker 80 + 22*1.3 + 20 = 128.6 → 제목 56*1.2 = 67.2 → 195.8 + 14 → 부제 30*1.4*2줄 = 84 → 293.8
-     제목 · 부제 폭 880(x 80~960) / 큰 봉우리 라벨(slot 2) x 980~1380 → 가로로 분리
-     slot 0 · 3 아래끝 y 470 · 458 (위로 자람, 최악 2+2줄 ≈ 166 → 위끝 304 > 부제 293.8)
-     footer y 896~997 (흐름 32*1.3 + 12 + 메시지 36*1.3) — 빙산 바닥 860과 36px 간격
-   대비(light)
-     수면 위 라벨 #121513 on 밝은 면 #b3cabb ≈ 10:1 · 예시 #33403a ≈ 6.4:1 (slot 1은 면 1~3 위)
-     수면 아래 라벨 #ffffff on 가장 밝은 아래 면 #3a6f58 ≈ 5.9:1 · 설명 #e3eee7 ≈ 4.9:1
-     footer #121513 on 바다 하단(y 900 ≈ #dfe6de) ≈ 15:1 · 강조 #0b6b43 ≈ 5.1:1
+   21. 레이아웃: iceberg — 빙산 모델 (v1.25, 3.22 · 5장 #how-a-then-b)
+   물 위 = 파는 사업 2개(화살표로 연결), 물 아래 = 받치는 자산 2개 층(층마다 항목 3개)
+   스택: .slide__iceberg(z 0: svg → 라벨) < kicker · 제목 · 부제 · source(z 1) < stepbar(z 3)
+   좌표는 모두 화면 px. 그림 축소(82%)는 app.js가 g.iceberg__figure의 transform 속성으로 처리 → CSS transform 금지
+     수면 y 620 · 봉우리 (775,520) (1243,399) · 빙산 끝 y 1051(그림만) · 층 경계 y 745~791
+     사업 라벨 0  x 505~875,   y 394~501
+     사업 라벨 1  x 1083~1453, y 281~388
+     화살표 문구  x 933~1143,  y 412~472 (화살표 (874,476) → (1099,340)의 오른쪽 아래)
+     층 이름      중심 (562,657) / (685,813), 높이 36
+     항목 점      위층 (677,702) (939,657) (1267,690) / 아래층 (787.5,845.5) (988,788) (1206,833)
+     항목 글자    가로 중심 = 점 x(아래층 첫째 · 셋째만 +6), 위끝 = 점 y + 11 → 가장 낮은 글자 ≈ 912
+   머리(제목 1줄 · 부제 1줄) 아래끝 ≈ y 252 → 라벨 1 위끝과 29px
+   대비
+     항목 #ffffff — 가장 밝은 아래 면 #3a7c62 위 4.9:1
+     층 이름 #dce9e0 — 아래층 #235a46 위 6.2:1 / 위층 이름은 면 1 #3a7c62 위 3.9:1(25px 굵은 큰 글자 기준 3:1 통과),
+       글자 둘레의 어두운 그림자(--ib-node-halo)로 보강
+     부제 #77766f 4.1:1 (30px 큰 글자) · 예시 #3a3d3a 10:1 · 강조 #0b4c38 9:1
    ========================================================================== */
 .slide--iceberg {
-  /* 수면 위 면: 1 = 빛 받는 면 → 5 = 가장 어두운 면 */
-  --ib-above-1: #e4ece5;
-  --ib-above-2: #cbdcd0;
-  --ib-above-3: #b3cabb;
-  --ib-above-4: #8fae9b;
-  --ib-above-5: #6f937f;
-  /* 수면 아래 몸체: 덱 green-800(#0b5a39) 계열을 채도 낮춤 */
-  --ib-below-1: #3a6f58;
-  --ib-below-2: #31634e;
-  --ib-below-3: #285744;
-  --ib-below-4: #204b3a;
-  --ib-below-5: #173e30;
-  /* 바다: 수면(어두운 초록 회색) → 바닥(종이색, footer 글자 대비 확보) */
-  --ib-sea-top: #9fb9a9;
-  --ib-sea-middle: #cddbd1;
-  --ib-sea-bottom: var(--paper-50);
-  --ib-arc: rgba(18, 21, 19, 0.16);
-  --ib-waterline: rgba(11, 90, 57, 0.3);
-  /* 네트워크 */
-  --ib-link: rgba(214, 240, 222, 0.34);
-  --ib-dot: #dff3c9;
-  --ib-dot-glow: rgba(221, 243, 181, 0.85);
+  /* 수면 위 면: 1 = 빛 받는 면 → 9 = 가장 어두운 면 */
+  --ib-above-1: #e8f1eb;
+  --ib-above-2: #dce9e0;
+  --ib-above-3: #d0e1d7;
+  --ib-above-4: #c3d9cb;
+  --ib-above-5: #b6d0c1;
+  --ib-above-6: #a9c8b6;
+  --ib-above-7: #95b9a5;
+  --ib-above-8: #7fa892;
+  --ib-above-9: #689680;
+  /* 수면 아래 면: 위층 1~7, 아래층 5~12 */
+  --ib-below-1: #3a7c62;
+  --ib-below-2: #35745b;
+  --ib-below-3: #316e56;
+  --ib-below-4: #2a644e;
+  --ib-below-5: #235a46;
+  --ib-below-6: #1c513f;
+  --ib-below-7: #164838;
+  --ib-below-8: #104033;
+  --ib-below-9: #0b392d;
+  --ib-below-10: #083328;
+  --ib-below-11: #062d23;
+  --ib-below-12: #04271e;
+  /* 바다: 아래로 갈수록 어두운 세이지 */
+  --ib-sea-top: #dce9e0;
+  --ib-sea-middle: #c3d9cb;
+  --ib-sea-bottom: #a0c1ae;
+  --ib-waterline: rgba(61, 128, 102, 0.55);
+  /* 층 경계 · 네트워크(선 · 점 · 빛) */
+  --ib-divider: rgba(169, 200, 182, 0.5);
+  --ib-link: rgba(207, 233, 219, 0.36);
+  --ib-dot: #dcefe4;
+  --ib-glow-core: #dcf3e6;
+  --ib-glow-mid: #bfe6d2;
   /* 라벨 */
   --ib-label: var(--color-text);
-  --ib-label-example: #33403a;
-  --ib-label-halo: rgba(246, 244, 239, 0.85);
+  --ib-label-example: #3a3d3a;
+  --ib-subtitle: #77766f;
   --ib-node: #ffffff;
-  --ib-node-text: #e3eee7;
-  --ib-node-halo: rgba(10, 38, 27, 0.6);
-  --ib-node-bg: rgba(
-    40,
-    87,
-    68,
-    0.86
-  ); /* below-3 #285744: 흰 글자 ≈ 8:1, 설명 #e3eee7 ≈ 6.7:1 */
+  --ib-node-halo: rgba(4, 39, 30, 0.6);
+  --ib-layer-name: #dce9e0;
+  /* 화살표 · 화살표 문구 · accent 점 */
   --ib-marker: var(--color-primary);
   isolation: isolate;
 }
 
+/* light 바탕 · 글자 · 강조색. 공통 [data-theme="light"] 규칙과 특이도를 맞춰 뒤에서 덮는다 */
+.slide--iceberg:not([data-theme="dark"], [data-theme="accent"]) {
+  --color-bg: #f5f4ef;
+  --color-text: #171917;
+  --color-strong: #171917;
+  --color-primary: #0b4c38;
+  --color-accent: #0b4c38;
+  --slide-background: var(--color-bg);
+}
+
 .slide--iceberg[data-theme="dark"] {
-  /* 밝은 글자(#eef0ea)가 수면 위 면 위에서도 4.5:1 이상 */
-  --ib-above-1: #4f7563;
-  --ib-above-2: #456a59;
-  --ib-above-3: #3b5f4f;
-  --ib-above-4: #314f42;
-  --ib-above-5: #284236;
+  --ib-above-1: #5b8270;
+  --ib-above-2: #547a68;
+  --ib-above-3: #4d7261;
+  --ib-above-4: #466a59;
+  --ib-above-5: #3f6252;
+  --ib-above-6: #385a4a;
+  --ib-above-7: #315243;
+  --ib-above-8: #2a4a3b;
+  --ib-above-9: #234234;
   --ib-sea-top: #1f3a2e;
   --ib-sea-middle: #172b22;
   --ib-sea-bottom: var(--night-900);
-  --ib-arc: rgba(238, 240, 234, 0.18);
-  --ib-waterline: rgba(134, 214, 166, 0.35);
   --ib-label-example: var(--color-muted);
-  --ib-label-halo: rgba(15, 26, 21, 0.85);
+  --ib-subtitle: var(--color-muted);
 }
 
 .slide--iceberg[data-theme="accent"] {
-  --ib-above-1: #cfe3d7;
-  --ib-above-2: #a9cbb6;
-  --ib-above-3: #86b198;
-  --ib-above-4: #5f9077;
-  --ib-above-5: #4a7a62;
-  --ib-below-1: #12503a;
-  --ib-below-2: #0f4733;
-  --ib-below-3: #0c3f2d;
-  --ib-below-4: #093626;
-  --ib-below-5: #072d20;
-  --ib-node-bg: rgba(12, 63, 45, 0.86);
-  --ib-sea-top: #0e4d34;
-  --ib-sea-middle: #0b5a39;
+  --ib-sea-top: #2c7355;
+  --ib-sea-middle: #1c6547;
   --ib-sea-bottom: var(--green-800);
-  --ib-arc: rgba(255, 255, 255, 0.22);
-  --ib-waterline: rgba(221, 243, 181, 0.4);
+  --ib-waterline: rgba(220, 233, 224, 0.4);
   --ib-label-example: var(--color-muted);
-  --ib-label-halo: rgba(11, 90, 57, 0.85);
+  --ib-subtitle: var(--color-muted);
+  --ib-marker: #dce9e0;
 }
 
-/* ---- 머리: kicker · 제목 · 부제는 왼쪽 위(x 80~960), 그림 위에 쌓음 ---- */
+/* ---- 머리: kicker · 제목 · 부제는 왼쪽 위, 그림 위에 쌓음 ---- */
 .slide--iceberg > .slide__kicker,
 .slide--iceberg > .slide__title,
 .slide--iceberg > .slide__subtitle {
@@ -8454,46 +8363,23 @@ svg.roc {
   margin-bottom: 14px;
 }
 
-/* 2줄 균형(고아 단어 방지). 1줄은 30px x 약 40자 ≈ 1150px > 880 → 불가, 균형이 답 */
+/* 5장 부제는 1줄(오른쪽 끝 ≈ x 940). 그림 · 라벨 · 화살표는 모두 y 260 아래 */
 .slide--iceberg > .slide__subtitle {
+  max-width: 900px;
   font-size: 30px;
   line-height: 1.4;
-  color: var(--color-muted);
+  color: var(--ib-subtitle);
   text-wrap: balance;
 }
 
-/* **굵게** → 강조색 (제목 · 부제 · 메시지) */
+/* **굵게** → 강조색 (제목 · 부제) */
 .slide--iceberg > .slide__title strong,
-.slide--iceberg > .slide__subtitle strong,
-.slide--iceberg .iceberg__message strong {
+.slide--iceberg > .slide__subtitle strong {
   color: var(--color-accent);
   font-weight: 700;
 }
 
-/* ---- 그림층: 캔버스 전체 ----
-   v1.13 (5장 피드백 "빙산을 조금 아래로"): source 없는 기본 배치에서 그림층 전체(svg · 수면 위 라벨 · 수면 아래 노드)를
-   --ib-shift 48px 아래로 평행 이동 → 서로의 상대 위치는 그대로. 바다 아래 48px는 .slide overflow hidden으로 잘림.
-     이동 후: 수면 y 548 · 봉우리 (1180,338) · 바닥 끝 y 908
-              slot 2 라벨 y ≈ 156~322 (stepbar 하단 68 · kicker 80~108 아래, 제목 x <= 960과 가로 분리)
-              slot 0 라벨 위끝 ≈ 352 (부제 아래끝 293.8과 58px)
-     footer(아래 규칙): y 922~1000 = 흐름 28*1.2 33.6 + 6 + 메시지 32*1.2 38.4 → 안전선 1000 이내, 빙산 끝과 14px
-     footer 바탕 = 바다 svg y 874~952 ≈ #d9e2da → 강조 #0b6b43 대비 ≈ 4.9:1, 본문색 ≈ 14:1
-   source가 있는 변형(footer 866~947)은 이동하지 않음(--ib-shift 0).
-   v1.14 (5장: flow · message 삭제 → footer 없음, "더 아래로"): footer도 source도 없으면 124px 이동.
-     수면 y 624 · 봉우리 (1180,414) · (900,484) · 바닥 끝 y 984 (안전선 1000 안, 그림만 — 글자 아님)
-     slot 2 라벨 y ≈ 232~398 (x 980~1380, 제목·부제 x <= 960 · 부제 아래끝 293.8과 가로 분리, 봉우리 414 위)
-     slot 0 위끝 ≈ 428 · slot 1 아래끝 618 · slot 3 아래끝 582 (모두 수면 624 위, 부제와 134px 이상)
-     수면 아래 노드: MARKET I. 671~746 · DATA 712~787 · PERFORM. 681~756 · OPPORT. 776~814 · GLOBAL N. 821~896
-       → 가장 낮은 글자 896 (<= 1000), y 896에서 몸체 폭 ≈ 790~1175 안 (기존 772 기준과 같은 관계)
-     바다 아래 124px는 잘림 → 캔버스 하단(svg y 956)은 종이색에 가까운 옅은 녹회색 */
-.slide--iceberg:not(:has(> .slide__source)) {
-  --ib-shift: 48px;
-}
-
-.slide--iceberg:not(:has(> .slide__source)):not(:has(.iceberg__footer)) {
-  --ib-shift: 124px;
-}
-
+/* ---- 그림층: 캔버스 전체 ---- */
 .slide__iceberg {
   position: absolute;
   inset: 0;
@@ -8501,7 +8387,6 @@ svg.roc {
   width: var(--slide-width);
   height: var(--slide-height);
   pointer-events: none;
-  transform: translateY(var(--ib-shift, 0px));
 }
 
 svg.iceberg__art {
@@ -8513,7 +8398,7 @@ svg.iceberg__art {
   overflow: hidden;
 }
 
-/* 바다 rect는 fill=url(#…) 유지 — 정지점 색만 지정 */
+/* 바다 rect · 빛 circle은 fill=url(#…) 유지 — 정지점 색만 지정 */
 .iceberg__stop[data-stop="top"] {
   stop-color: var(--ib-sea-top);
 }
@@ -8523,83 +8408,138 @@ svg.iceberg__art {
 .iceberg__stop[data-stop="bottom"] {
   stop-color: var(--ib-sea-bottom);
 }
+.iceberg__stop[data-stop="glow-core"] {
+  stop-color: var(--ib-glow-core);
+  stop-opacity: 0.75;
+}
+.iceberg__stop[data-stop="glow-mid"] {
+  stop-color: var(--ib-glow-mid);
+  stop-opacity: 0.28;
+}
+.iceberg__stop[data-stop="glow-edge"] {
+  stop-color: var(--ib-glow-mid);
+  stop-opacity: 0;
+}
 
-/* 면: 같은 색 얇은 테두리로 이음매(안티에일리어싱 틈) 제거 */
+/* 면: 같은 색 1px 테두리로 이음매(안티에일리어싱 틈) 제거 */
 .iceberg__facet {
+  fill: var(--ib-face);
+  stroke: var(--ib-face);
   stroke-width: 1;
   stroke-linejoin: round;
 }
 
 .iceberg__facet[data-part="above"][data-shade="1"] {
-  fill: var(--ib-above-1);
-  stroke: var(--ib-above-1);
+  --ib-face: var(--ib-above-1);
 }
 .iceberg__facet[data-part="above"][data-shade="2"] {
-  fill: var(--ib-above-2);
-  stroke: var(--ib-above-2);
+  --ib-face: var(--ib-above-2);
 }
 .iceberg__facet[data-part="above"][data-shade="3"] {
-  fill: var(--ib-above-3);
-  stroke: var(--ib-above-3);
+  --ib-face: var(--ib-above-3);
 }
 .iceberg__facet[data-part="above"][data-shade="4"] {
-  fill: var(--ib-above-4);
-  stroke: var(--ib-above-4);
+  --ib-face: var(--ib-above-4);
 }
 .iceberg__facet[data-part="above"][data-shade="5"] {
-  fill: var(--ib-above-5);
-  stroke: var(--ib-above-5);
+  --ib-face: var(--ib-above-5);
+}
+.iceberg__facet[data-part="above"][data-shade="6"] {
+  --ib-face: var(--ib-above-6);
+}
+.iceberg__facet[data-part="above"][data-shade="7"] {
+  --ib-face: var(--ib-above-7);
+}
+.iceberg__facet[data-part="above"][data-shade="8"] {
+  --ib-face: var(--ib-above-8);
+}
+.iceberg__facet[data-part="above"][data-shade="9"] {
+  --ib-face: var(--ib-above-9);
 }
 .iceberg__facet[data-part="below"][data-shade="1"] {
-  fill: var(--ib-below-1);
-  stroke: var(--ib-below-1);
+  --ib-face: var(--ib-below-1);
 }
 .iceberg__facet[data-part="below"][data-shade="2"] {
-  fill: var(--ib-below-2);
-  stroke: var(--ib-below-2);
+  --ib-face: var(--ib-below-2);
 }
 .iceberg__facet[data-part="below"][data-shade="3"] {
-  fill: var(--ib-below-3);
-  stroke: var(--ib-below-3);
+  --ib-face: var(--ib-below-3);
 }
 .iceberg__facet[data-part="below"][data-shade="4"] {
-  fill: var(--ib-below-4);
-  stroke: var(--ib-below-4);
+  --ib-face: var(--ib-below-4);
 }
 .iceberg__facet[data-part="below"][data-shade="5"] {
-  fill: var(--ib-below-5);
-  stroke: var(--ib-below-5);
+  --ib-face: var(--ib-below-5);
+}
+.iceberg__facet[data-part="below"][data-shade="6"] {
+  --ib-face: var(--ib-below-6);
+}
+.iceberg__facet[data-part="below"][data-shade="7"] {
+  --ib-face: var(--ib-below-7);
+}
+.iceberg__facet[data-part="below"][data-shade="8"] {
+  --ib-face: var(--ib-below-8);
+}
+.iceberg__facet[data-part="below"][data-shade="9"] {
+  --ib-face: var(--ib-below-9);
+}
+.iceberg__facet[data-part="below"][data-shade="10"] {
+  --ib-face: var(--ib-below-10);
+}
+.iceberg__facet[data-part="below"][data-shade="11"] {
+  --ib-face: var(--ib-below-11);
+}
+.iceberg__facet[data-part="below"][data-shade="12"] {
+  --ib-face: var(--ib-below-12);
 }
 
 .iceberg__waterline {
   fill: none;
   stroke: var(--ib-waterline);
-  stroke-width: 2;
-}
-
-.iceberg__waterline[data-kind="arc"] {
-  stroke: var(--ib-arc);
   stroke-width: 1.5;
 }
 
+/* 위층 / 아래층 경계: 얼음 결처럼 꺾인 polyline */
+.iceberg__divider {
+  fill: none;
+  stroke: var(--ib-divider);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 네트워크: 층을 넘나드는 가는 선 (글자 상자는 지나지 않음) */
 .iceberg__link {
   stroke: var(--ib-link);
   stroke-width: 1.2;
   stroke-linecap: round;
 }
 
+/* 빛: 방사형 그라데이션 circle (필터 없음 → 인쇄에서도 유지).
+   s만 약하게. fill-opacity라서 빌드 애니메이션의 opacity와 섞이지 않음 */
+.iceberg__glow[data-size="s"] {
+  fill-opacity: 0.75;
+}
+
+/* 점: s 작은 점 · k 주요 점 = 옅은 민트 / m 항목 점 = 흰색 */
 .iceberg__dot {
   fill: var(--ib-dot);
 }
 
-.iceberg__dot[data-size="s"] {
-  opacity: 0.7;
-  filter: drop-shadow(0 0 3px var(--ib-dot-glow));
+.iceberg__dot[data-size="m"] {
+  fill: var(--ib-node);
 }
 
-.iceberg__dot[data-size="m"] {
-  opacity: 1;
-  filter: drop-shadow(0 0 8px var(--ib-dot-glow));
+/* 사업 1 → 2 화살표 */
+.iceberg__arrow {
+  fill: none;
+  stroke: var(--ib-marker);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.iceberg__arrowhead {
+  fill: var(--ib-marker);
 }
 
 /* ---- 라벨 공통 ---- */
@@ -8612,42 +8552,35 @@ svg.iceberg__art {
   list-style: none;
 }
 
-/* ---- 수면 위 라벨: 가로 중심 = 앵커, 아래끝 고정(위로 자람) ---- */
+/* 위치 기준이 되지 않는 일반 상자: 층 이름 · 항목은 캔버스 좌표로 놓음 */
+.iceberg__layer,
+.iceberg__nodes {
+  position: static;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- 수면 위 라벨: 가로 중심 고정, 아래끝 고정(넘치면 위로 자람) ---- */
 .iceberg__item {
   position: absolute;
   top: auto;
+  width: 370px;
   transform: translateX(-50%);
   text-align: center;
-  text-wrap: balance; /* 예시 2줄 균형: "…통할 제품 / 리포트" · "…아니면 / 멈춤" 방지 */
+  text-wrap: balance;
   color: var(--ib-label);
-  text-shadow:
-    0 0 6px var(--ib-label-halo),
-    0 0 2px var(--ib-label-halo);
 }
 
-/* slot 0: 빙산 왼쪽 수면 위 (중심 x 490, y ~304~470) — 원호(x 490에서 y≈486) 위 */
-.iceberg__item[data-slot="0"] {
-  left: 490px;
-  width: 340px;
-  bottom: calc(var(--slide-height) - 470px);
+/* 0: 작은 봉우리(y 520) 위, 화살표 시작(x 874) 왼쪽 */
+.iceberg__item[data-pos="0"] {
+  left: 690px;
+  bottom: calc(var(--slide-height) - 501px);
 }
-/* slot 1: 몸체 위 왼쪽 (중심 x 890, y ~359~494) — 밝은 면 1~3 위 */
-.iceberg__item[data-slot="1"] {
-  left: 890px;
-  width: 360px;
-  bottom: calc(var(--slide-height) - 494px);
-}
-/* slot 2: 큰 봉우리 위 (중심 x 1180, x 980~1380, y ~108~274) — 제목 · 부제(x <= 960)와 가로로 분리 */
-.iceberg__item[data-slot="2"] {
-  left: 1180px;
-  width: 400px;
-  bottom: calc(var(--slide-height) - 274px);
-}
-/* slot 3: 빙산 오른쪽 수면 위 (중심 x 1640, x 1460~1820, y ~350~458) */
-.iceberg__item[data-slot="3"] {
-  left: 1640px;
-  width: 360px;
-  bottom: calc(var(--slide-height) - 458px);
+/* 1: 큰 봉우리(y 399) 위, 글자는 화살표 끝(x 1099) 오른쪽 */
+.iceberg__item[data-pos="1"] {
+  left: 1268px;
+  bottom: calc(var(--slide-height) - 388px);
 }
 
 .iceberg__heading {
@@ -8661,7 +8594,7 @@ svg.iceberg__art {
 .iceberg__text {
   margin-top: 6px;
   font-size: 23px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--ib-label);
@@ -8673,13 +8606,6 @@ svg.iceberg__art {
   font-weight: 400;
   line-height: 1.35;
   color: var(--ib-label-example);
-}
-
-/* slot 1은 밝은 면 위: 후광을 조금 더 진하게 */
-.iceberg__item[data-slot="1"] {
-  text-shadow:
-    0 0 10px var(--ib-label-halo),
-    0 0 3px var(--ib-label-halo);
 }
 
 /* accent: 제목 앞 작은 초록 점 (높이 예산 불변) */
@@ -8696,67 +8622,88 @@ svg.iceberg__art {
   top: -3px;
 }
 
-/* ---- 수면 아래 노드: 점(앵커)과 겹치지 않게 점 위/아래로 비켜 놓음 ----
-   라벨 상자 = 몸체색 반투명 바탕 + 부드러운 가장자리(box-shadow) → 선 · 작은 점이 글자 뒤로 가려짐.
-   점(r 6 + 후광)과 상자 사이 12px: 아래 배치 top = 앵커 y + 18, 위 배치 bottom = 앵커 y - 18.
-   상자 높이(제목 1줄 + 설명 1줄) = 6 + 29.9 + 4 + 28.6 + 6 ≈ 75 / 제목만 = 4 + 29.9 + 4 ≈ 38
-     0 DATA      (960,570)  아래 → y 588~663, x ≈ 874~1046
-     1 PERFORM.  (720,650)  위   → y 557~632, x ≈ 610~830   (왼쪽 가장자리 y 557에서 x 527)
-     2 MARKET I. (1240,640) 위   → y 547~622, x ≈ 1056~1424 (설명 1줄 · 아래 오른쪽 끝 텍스트 ≈ 1410 < 가장자리 1413)
-     3 OPPORT.   (1210,745) 위-왼쪽(오른쪽 끝 1300) → y 652~690, x ≈ 1067~1300 (가장자리 y 690에서 1305)
-     4 GLOBAL N. (960,790)  위   → y 697~772, x ≈ 790~1130  (y 772에서 몸체 771~1176)
-   세로 간격: 2 ↔ 3 = 30 · 3 ↔ 4 = 7 · 0 ↔ 4 = 34 / 가로: 0 ↔ 2 ≈ 10, 0 ↔ 3 ≈ 21 */
+/* ---- 화살표 문구: 화살표 오른쪽 아래 2줄 (중심 x 1038, 아래끝 y 472 고정) ---- */
+.iceberg__transition {
+  position: absolute;
+  left: 933px;
+  bottom: calc(var(--slide-height) - 472px);
+  width: 210px;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: wrap; /* 첫 줄을 채워 쉼표 뒤에서 끊음: "신호가 맞으면 확장," / "아니면 멈춤" */
+  word-break: keep-all;
+  color: var(--ib-marker);
+}
+
+/* ---- 층 이름: 층마다 왼쪽 위, 항목보다 한 단계 크고 옅은 세이지색 ---- */
+.iceberg__layer-name {
+  position: absolute;
+  width: max-content;
+  transform: translateX(-50%);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--ib-layer-name);
+  text-shadow:
+    0 0 3px var(--ib-node-halo),
+    0 0 12px var(--ib-node-halo);
+}
+
+.iceberg__layer[data-layer="0"] .iceberg__layer-name {
+  left: 562px;
+  top: 639px;
+}
+.iceberg__layer[data-layer="1"] .iceberg__layer-name {
+  left: 685px;
+  top: 795px;
+}
+
+/* ---- 항목: 높낮이가 다른 점 바로 아래, 줄바꿈 없이 면 위에 놓음 ----
+   left = 점 x, top = 점 y + 11. 아래층 첫째 · 셋째는 연결선을 피해 left + 6
+   높이 = 27.6 + 2 + 26 ≈ 56 (제목만이면 28). 글자 크기는 연결선과의 간격으로 정한 값 — 키우지 않는다 */
 .iceberg__node {
   position: absolute;
   width: max-content;
-  max-width: 340px;
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: var(--ib-node-bg);
-  box-shadow: 0 0 14px 6px var(--ib-node-bg);
   transform: translateX(-50%);
   text-align: center;
-  text-wrap: balance;
+  white-space: nowrap;
   color: var(--ib-node);
-  text-shadow: 0 0 2px var(--ib-node-halo);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
+  text-shadow: 0 0 3px var(--ib-node-halo); /* 점의 빛이 글자 윗부분에 닿는 곳 보강 */
 }
 
-/* 아래 배치 */
-.iceberg__node[data-pos="0"] {
-  left: 960px;
-  top: 588px;
+.iceberg__layer[data-layer="0"] .iceberg__node[data-pos="0"] {
+  left: 677px;
+  top: 713px;
 }
-/* 위 배치: 아래끝 고정 */
-.iceberg__node[data-pos="1"] {
-  left: 720px;
-  bottom: calc(var(--slide-height) - 632px);
+.iceberg__layer[data-layer="0"] .iceberg__node[data-pos="1"] {
+  left: 939px;
+  top: 668px;
 }
-.iceberg__node[data-pos="2"] {
-  left: 1240px;
-  bottom: calc(var(--slide-height) - 622px);
-  max-width: 380px;
+.iceberg__layer[data-layer="0"] .iceberg__node[data-pos="2"] {
+  left: 1267px;
+  top: 701px;
 }
-/* 4: 설명 1줄 유지(2줄이면 위로 자라 3과 겹침) → 상자 폭 상한 360 */
-.iceberg__node[data-pos="4"] {
-  left: 960px;
-  bottom: calc(var(--slide-height) - 772px);
-  max-width: 360px;
+.iceberg__layer[data-layer="1"] .iceberg__node[data-pos="0"] {
+  left: 793.5px;
+  top: 856.5px;
 }
-/* 3: 점이 몸체 오른쪽 가장자리 위 → 점 위-왼쪽, 오른쪽 끝 x 1300 고정 */
-.iceberg__node[data-pos="3"] {
-  left: auto;
-  right: calc(var(--slide-width) - 1300px);
-  bottom: calc(var(--slide-height) - 690px);
-  padding-top: 4px;
-  padding-bottom: 4px;
-  transform: none;
-  text-align: right;
+.iceberg__layer[data-layer="1"] .iceberg__node[data-pos="1"] {
+  left: 988px;
+  top: 799px;
+}
+.iceberg__layer[data-layer="1"] .iceberg__node[data-pos="2"] {
+  left: 1212px;
+  top: 844px;
 }
 
 .iceberg__node-heading {
-  font-size: 26px;
+  margin: 0; /* h4는 공통 리셋 대상이 아님 */
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 0.02em;
@@ -8764,116 +8711,39 @@ svg.iceberg__art {
 }
 
 .iceberg__node-text {
-  margin-top: 4px;
-  font-size: 22px;
+  margin-top: 2px;
+  font-size: 20px;
   font-weight: 500;
   line-height: 1.3;
-  color: var(--ib-node-text);
+  color: var(--ib-node);
 }
 
-/* ---- 하단: 흐름 한 줄 + 메시지 (y 896~997, 가운데) ---- */
-.iceberg__footer {
-  position: absolute;
-  z-index: 1;
-  left: var(--safe-area);
-  right: var(--safe-area);
-  top: 896px;
-  text-align: center;
-}
-
-.iceberg__flow {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  flex-wrap: nowrap;
-  gap: 20px;
-  font-size: 32px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.iceberg__flow-arrow {
-  font-weight: 400;
-  color: var(--color-muted);
-}
-
-.iceberg__message {
-  margin-top: 12px;
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* source가 있으면: source 1줄을 맨 아래(954~1000)에, footer를 위로 압축(866~947) */
+/* source(선택): 빙산 왼쪽 아래 바다 위, 최대 2줄 (x 80~580, 아래끝 y 1000. 이 높이의 빙산 왼쪽 끝 x ≈ 650) */
 .slide--iceberg > .slide__source {
   position: absolute;
   z-index: 1;
   left: var(--safe-area);
-  right: var(--safe-area);
   bottom: var(--safe-area);
+  width: 500px;
   margin-top: 0;
   padding-top: var(--source-pad);
-  text-align: center;
-  background-position: center top;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-}
-
-.slide--iceberg:has(> .slide__source) .iceberg__footer {
-  top: 866px;
-}
-
-.slide--iceberg:has(> .slide__source) .iceberg__flow {
-  font-size: 28px;
-  line-height: 1.25;
-}
-
-.slide--iceberg:has(> .slide__source) .iceberg__message {
-  margin-top: 6px;
-  font-size: 32px;
-  line-height: 1.25;
-}
-
-/* v1.13 source 없음 + 그림층 48px 이동: footer를 빙산 끝(908) 아래 922~1000으로 압축 */
-.slide--iceberg:not(:has(> .slide__source)) .iceberg__footer {
-  top: 922px;
-}
-
-.slide--iceberg:not(:has(> .slide__source)) .iceberg__flow {
-  font-size: 28px;
-  line-height: 1.2;
-}
-
-.slide--iceberg:not(:has(> .slide__source)) .iceberg__message {
-  margin-top: 6px;
-  font-size: 32px;
-  line-height: 1.2;
+  background-position: left top;
+  color: var(--color-text);
 }
 
 @media print {
   .slide--iceberg svg.iceberg__art,
   .slide--iceberg .iceberg__item,
+  .slide--iceberg .iceberg__transition,
+  .slide--iceberg .iceberg__layer-name,
   .slide--iceberg .iceberg__node {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-
-  /* PDF 엔진의 필터 래스터화 방지: 점 후광만 끔 */
-  .slide--iceberg .iceberg__dot {
-    filter: none;
-  }
 }
 
 /* ==========================================================================
-   12-30. 9·10장 리디자인 — #which-award (chart bar) · #screening (chart hbar)
+   12-30. #which-award (chart bar)
    7·8장 패널 문법: 초록 틴트 둥근 면(radius 16) 안에 차트, 캡션은 종이색 노트 카드로 차트 빈 자리에 얹음.
    강조 값 = Fraunces 세리프 큰 숫자(초록), 비강조 막대·값은 옅게 눌러 이야기를 두 막대에 모음.
    세로 예산 (kicker 1줄 · 제목 1줄 · source 1줄): 본문 y 245.4 ~ 936.2 = 690.8px
@@ -8884,12 +8754,8 @@ svg.iceberg__art {
      노트 카드 x 1200~1640 (폭 440) · y 104~ 약 266 (최악 3줄): 막대3 · "60%"(~1125px)와 겹치지 않음,
      막대4 "10%" 값 윗끝(≈ 24 + 450 = 474)보다 위. 두 쌍 구분 점선 = 패널 가운데(= 800u, 슬롯 2|3 경계)
      세리프 "60%" 72u: 기준선 127.7u → 윗끝 ≈ 77u (SVG 안)
-   #screening (hbar, 2개): 플롯 x 224~1360u, 행 중심 200u · 456u, 막대 144u(scaleY 1.5)
-     x(44)=1306u → "44%" 세리프 112u ≈ 230u 폭 → 끝 1552u (< 1600u)
-     기준선 x(14.2)=573u → 패널 651px. 노트 카드 x 720~1640, 행1 중심(24 + 200 = 224)에 세로 가운데
-     → 행1의 "2.7%"(끝 ≈ 418u = 496px)와 기준선 오른쪽 빈 자리를 채움, 2줄 ≈ 121px (y 163~285)
    ========================================================================== */
-:is(#which-award, #screening) {
+#which-award {
   --c30-panel: rgba(
     11,
     107,
@@ -8901,8 +8767,8 @@ svg.iceberg__art {
   --c30-rule: rgba(18, 21, 19, 0.22);
 }
 
-:is(#which-award, #screening)[data-theme="dark"],
-:is(#which-award, #screening)[data-theme="accent"] {
+#which-award[data-theme="dark"],
+#which-award[data-theme="accent"] {
   --c30-panel: rgba(255, 255, 255, 0.06);
   --c30-card: rgba(255, 255, 255, 0.08);
   --c30-neutral: rgba(255, 255, 255, 0.24);
@@ -8910,7 +8776,7 @@ svg.iceberg__art {
 }
 
 /* ---- 패널 ---- */
-:is(#which-award, #screening) .slide__chart {
+#which-award .slide__chart {
   position: relative;
   gap: 0;
   padding: 24px 32px;
@@ -8921,7 +8787,7 @@ svg.iceberg__art {
 }
 
 /* ---- 캡션 = 노트 카드 (차트 빈 자리에 얹음) ---- */
-:is(#which-award, #screening) .slide__chart .slide__caption {
+#which-award .slide__chart .slide__caption {
   position: absolute;
   z-index: 1;
   margin: 0;
@@ -8942,22 +8808,22 @@ svg.iceberg__art {
 }
 
 /* ---- 공통 SVG 글자 ---- */
-:is(#which-award, #screening) .chart__bar {
+#which-award .chart__bar {
   fill: var(--c30-neutral);
 }
 
-:is(#which-award, #screening) .chart__bar--highlight {
+#which-award .chart__bar--highlight {
   fill: var(--chart-highlight);
 }
 
-:is(#which-award, #screening) .chart__unit {
+#which-award .chart__unit {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.06em;
 }
 
 /* 비강조 값: 차분한 세리프, muted */
-:is(#which-award, #screening)
+#which-award
   .chart__bar:not(.chart__bar--highlight)
   + .chart__value {
   fill: var(--color-muted);
@@ -8969,7 +8835,7 @@ svg.iceberg__art {
 }
 
 /* 강조 값: 세리프 디스플레이 숫자, 초록 */
-:is(#which-award, #screening) .chart__bar--highlight + .chart__value {
+#which-award .chart__bar--highlight + .chart__value {
   fill: var(--chart-highlight);
   font-family: var(--font-display);
   font-weight: 400;
@@ -8978,7 +8844,6 @@ svg.iceberg__art {
   letter-spacing: -0.035em;
 }
 
-/* ---- 9장 #which-award (bar) ---- */
 /* 두 쌍(스킨케어 | 글로벌) 사이 세로 점선 = 패널 가운데(800u) */
 #which-award .slide__chart {
   background:
@@ -9014,91 +8879,514 @@ svg.iceberg__art {
 }
 
 /* 카테고리 라벨: app.js data-highlight(true|false)로 강조 — data 순서와 무관 */
-:is(#which-award, #screening) .chart__label[data-highlight="false"] {
+#which-award .chart__label[data-highlight="false"] {
   fill: var(--color-muted);
   font-weight: 500;
 }
 
-:is(#which-award, #screening) .chart__label[data-highlight="true"] {
+#which-award .chart__label[data-highlight="true"] {
   fill: var(--color-text);
   font-weight: 700;
 }
 
-/* ---- 10장 #screening (hbar) ---- */
-#screening .slide__chart .slide__caption {
-  top: 224px;
-  left: 720px;
-  right: 120px;
-  transform: translateY(-50%);
-}
-
-#screening .chart__axis {
-  stroke: var(--color-muted);
-  stroke-width: 2px;
-}
-
-#screening .chart__bar:not(.chart__bar--highlight) + .chart__value {
-  font-size: 56px;
-  transform: translateY(
-    5px
-  ); /* Fraunces 숫자 중심 보정(dominant-baseline middle = x-height 기준) */
-}
-
-#screening .chart__bar--highlight + .chart__value {
-  font-size: 112px;
-  transform: translateY(10px);
-}
-
-/* 기준선 라벨 = 진한 pill(rect.chart__baseline-tag-bg, 기준선과 같은 색) + 밝은 글자.
-   rect는 app.js가 글자 실측 + 패딩 14/8로 맞춤 → 28u 글자 기준 높이 ≈ 50u, 위끝 ≈ 20u (SVG 안).
-   대비: 바탕색 #f6f4ef on #5a5f5b ≈ 5.9:1 */
-#screening .chart__baseline-tag-bg {
-  fill: var(--chart-baseline);
-  stroke: none;
-}
-
-#screening .chart__baseline-tag .chart__baseline-label {
-  fill: var(--color-bg);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  stroke: none;
-  paint-order: normal;
-}
-
-#screening .chart__baseline {
-  stroke-width: 2.5px;
-  stroke-dasharray: 8 8;
-}
-
 @media print {
-  :is(#which-award, #screening) .slide__chart,
-  :is(#which-award, #screening) .slide__chart .slide__caption {
+  #which-award .slide__chart,
+  #which-award .slide__chart .slide__caption {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 }
 
 /* ==========================================================================
-   12-31. 13·14·15장 리디자인 — #four-futures · #one-sided-fails (matrix) · #five-options (comparison)
-   7·12·16장 문법을 따른다: 둥근 색면 카드 + 간격, 종이 → 베이지 → 짙은 초록 단계, 12장 알약(pill) 라벨.
-   기존 4826~(13장) · 6060~(:is(#one-sided-fails, #fallbacks)) 규칙은 그대로 두고 여기서 같은/높은 특이도로 덮어쓴다.
-   #fallbacks는 이 블록에서 다루지 않는다.
+   22. 레이아웃: dot-groups — 그룹별 점 그림 (v1.24, 3.25 · 9장 #screening)
+   가로 (1760): 왼쪽 카드 1216 | 간격 24 | 오른쪽 카드 520
+     왼쪽 안쪽 1216 - 32*2 = 1152 >= flagged 344 + 24*2 = 392 | 72 | 304 | 72 | 304 = 1144
+     점 svg는 1단위 = 1px (344 · 169 · 119 x 244) — 늘리거나 줄이지 않는다
+   세로 (kicker 1줄 · 제목 1줄 · source 22px 2줄 87.2): 본문 ≈ 667
+     그룹 28*2 + 이름 36 + 16 + 비율 88 + 8 + 개수 34 + 32 + 점 244 = 514
+     왼쪽 카드 = 32 + 514 + (남는 여백 ≈ 58) + 범례 31 + 32
+   그룹마다 줄 높이가 같고 flag는 absolute → 이름 · 비율 · 개수 · 점 윗선이 같은 y
+   점 대비: 초록 ↔ 회색 light 3.1:1 · dark 3.3:1 · accent 3.1:1 (초록이 묻히지 않게 3:1 이상)
+            회색 ↔ 틴트 배경 light 1.7:1 / dark · accent 약 2.1:1 이상
+   대비(light, 틴트 위): 초록 5.4:1 · flag(muted) 5.4:1
+                오른쪽 카드 #d0e8b4 — 글자 13.5:1 · 보조 8.3:1 · 값 7.4:1 (12-34 contrast와 같은 색)
+   ========================================================================== */
+.slide--dot-groups {
+  --dotgroups-hit: var(--color-primary);
+  --dotgroups-miss: #b0b5af; /* motion이 회색 → 초록 전환의 시작색으로도 쓴다 */
+  --dotgroups-panel: rgba(11, 107, 67, 0.06);
+  /* 오른쪽 연두 카드: 세 테마 공통 (밝은 면 + 어두운 글자) */
+  --dotgroups-summary-bg: #d0e8b4;
+  --dotgroups-summary-text: var(--night-900);
+  --dotgroups-summary-muted: #24432f;
+  --dotgroups-summary-value: #174d32;
+  --dotgroups-summary-line: rgba(15, 26, 21, 0.32);
+}
+
+.slide--dot-groups[data-theme="dark"] {
+  --dotgroups-miss: #5f6a63;
+  --dotgroups-panel: rgba(255, 255, 255, 0.05);
+}
+
+.slide--dot-groups[data-theme="accent"] {
+  --dotgroups-miss: #618e77;
+  --dotgroups-panel: rgba(0, 0, 0, 0.12);
+}
+
+.slide--dot-groups .slide__kicker::before {
+  background: currentColor;
+}
+
+/* 9장 제목은 64px에서 약 1540px → 크기는 그대로, 폭 제한만 1760으로 */
+.slide--dot-groups > .slide__title {
+  max-width: none;
+}
+
+.slide__dot-groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1216px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 24px;
+}
+
+/* ---- 왼쪽 카드: 그룹 → 범례(맨 아래) ---- */
+.dotgroups__plot {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--dotgroups-panel);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.dotgroups__groups {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 72px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dotgroups__group {
+  position: relative;
+  flex: none;
+  min-width: 304px;
+  padding: 28px 0;
+}
+
+.dotgroups__group[data-flagged="true"] {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.dotgroups__name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+/* 이름과 같은 줄, 점 그림 오른쪽 끝에 맞춤 (이름 ≈ 176 + flag ≈ 137 < 344) */
+.dotgroups__flag {
+  position: absolute;
+  top: 28px;
+  right: 24px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.dotgroups__ratio {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  height: 88px;
+  margin: 16px 0 0;
+  line-height: 88px;
+  white-space: nowrap;
+}
+
+.dotgroups__ratio-label {
+  flex: none;
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+/* 카운트업(0.0% → 36.2%) 동안 폭이 변하지 않게: "36.2%" 폭 고정 + 왼쪽 정렬 */
+.dotgroups__ratio-value {
+  flex: none;
+  display: block;
+  width: 248px;
+  font-family: var(--font-display);
+  font-size: 80px;
+  font-weight: 400;
+  font-variation-settings: "opsz" 144;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.03em;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--dotgroups-hit);
+}
+
+.dotgroups__count {
+  margin: 8px 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+svg.dotgroups__dots {
+  display: block;
+  flex: none;
+  max-width: none;
+  margin-top: 32px;
+  overflow: visible;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.dotgroups__dot {
+  fill: var(--dotgroups-miss);
+}
+
+.dotgroups__dot[data-hit="true"] {
+  fill: var(--dotgroups-hit);
+}
+
+/* 대체 텍스트: 화면에서만 숨김 */
+.dotgroups__alt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- 범례: 점 그림 왼쪽 끝(32 + 24)에 맞춤 ---- */
+.dotgroups__legend {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  margin: 0;
+  padding: 0 24px;
+  list-style: none;
+}
+
+.dotgroups__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.dotgroups__swatch {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--dotgroups-miss);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.dotgroups__legend-item[data-kind="hit"] .dotgroups__swatch {
+  background: var(--dotgroups-hit);
+}
+
+/* ---- 오른쪽 카드: 제목 → 사실(남는 높이를 고르게 나눔) → 구분선 → 주의 ----
+   안쪽 폭 440, 제목 · 값 · 설명은 각각 1줄(추정 폭: 제목 30px ≈ 413 · "247개 → 110개" 62px ≈ 406 · 설명 26px ≈ 408)
+   높이 667 - 80 = 587: 제목 39 + 사실 107 x 2 + 주의 111 → 남는 ≈ 223을 세 간격에 ≈ 74씩 */
+.dotgroups__summary {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 40px;
+  border-radius: 16px;
+  background: var(--dotgroups-summary-bg);
+  color: var(--dotgroups-summary-text);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.dotgroups__summary-heading {
+  flex: none;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.dotgroups__facts {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* "→"는 --font-display의 Display Symbols(본문 글꼴 Pretendard)로 그려진다 */
+.dotgroups__fact-value {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 62px;
+  font-weight: 400;
+  font-variation-settings: "opsz" 144;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 68px;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--dotgroups-summary-value);
+}
+
+.dotgroups__fact-text {
+  display: block;
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--dotgroups-summary-text);
+}
+
+.dotgroups__caveat {
+  flex: none;
+  padding-top: 28px;
+  border-top: 1px solid var(--dotgroups-summary-line);
+}
+
+.dotgroups__caveat-heading {
+  margin: 0 0 8px;
+  font-size: 28px; /* 카드 제목(30px)보다 한 단계 아래 */
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.dotgroups__caveat-line {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--dotgroups-summary-muted);
+}
+
+/* ---- source: 데이터의 줄바꿈 유지, 말줄임 없음. 아래끝은 공통 규칙대로 y 1000 ---- */
+.slide--dot-groups > .slide__source {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: pre-line;
+  font-size: 22px;
+}
+
+/* ==========================================================================
+   23. 레이아웃: scenario-grid — 문장 머리글 2x2 + 결론 띠 (v1.26, 3.26 · 12장)
+   가로 (1760): 행 머리 200 | 18 | 칸 762 | 18 | 칸 762 → 글자 칸 762 - 40*2 = 682
+     한도 폭: 이름 16자 40px ≈ 544 · 설명 30자 28px ≈ 620(공백 포함) · 결과 16자 32px ≈ 440 → 각각 1줄
+   세로 (kicker 1줄 · 제목 1줄 · source 1줄): 본문 ≈ 691 (y 245~936)
+     띠 22*2 + 36*1.3 46.8 + 4 + 27*1.35 36.5 = 131 · 간격 20 → 표 540
+     표 = 열 머리 40 + 18 + 칸 232 + 18 + 칸 232 / 칸 내용 50 + 8 + 39.2 + 14 + 41.6 = 153
+     본문이 줄어도(제목 2줄 ≈ 614) 칸 최소 180 → 436 + 151 = 587 안
+   대비(light): 초록 결과 on #dcebdd 5.3:1 · 빨강 결과 on paper-200 4.9:1 · 띠 흰 8.3:1 · 연두 7.1:1
+   ========================================================================== */
+.slide--scenario-grid {
+  --sgrid-gap: 18px;
+  --sgrid-good: #dcebdd;
+  --sgrid-bad: var(--paper-200);
+}
+
+.slide--scenario-grid[data-theme="dark"] {
+  --sgrid-good: rgba(134, 214, 166, 0.16);
+  --sgrid-bad: rgba(255, 255, 255, 0.07);
+}
+
+.slide--scenario-grid[data-theme="accent"] {
+  --sgrid-good: rgba(221, 243, 181, 0.14);
+  --sgrid-bad: rgba(0, 0, 0, 0.16);
+}
+
+.slide--scenario-grid .slide__kicker::before {
+  background: currentColor;
+}
+
+.slide__scenario-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 20px;
+}
+
+/* 바깥쪽 border-spacing은 음수 여백으로 상쇄 → 머리글 x 80, 칸 오른쪽 끝 x 1840 */
+.sgrid__table {
+  width: calc(100% + var(--sgrid-gap) * 2);
+  height: calc(100% + var(--sgrid-gap) * 2);
+  margin: calc(var(--sgrid-gap) * -1);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--sgrid-gap);
+}
+
+.sgrid__corner {
+  width: 200px;
+  padding: 0;
+}
+
+.sgrid__colhead,
+.sgrid__rowhead {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  text-align: left;
+  text-wrap: balance;
+  color: var(--color-text);
+}
+
+/* 열 머리: 칸 안 글자의 왼쪽 끝에 맞춤 */
+.sgrid__colhead {
+  height: 40px;
+  padding: 0 40px;
+  vertical-align: middle;
+}
+
+.sgrid__rowhead {
+  padding: 0;
+  vertical-align: middle;
+}
+
+/* 두 행은 같은 최소 높이에서 시작해 남는 높이를 똑같이 나눔 */
+.sgrid__row {
+  height: 180px;
+}
+
+.sgrid__cell {
+  padding: 12px 40px;
+  border-radius: 18px;
+  text-align: left;
+  vertical-align: middle;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sgrid__cell[data-tone="good"] {
+  --sgrid-result: var(--color-good);
+  background: var(--sgrid-good);
+}
+
+.sgrid__cell[data-tone="bad"] {
+  --sgrid-result: var(--color-danger);
+  background: var(--sgrid-bad);
+}
+
+.sgrid__name {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+
+.sgrid__text {
+  margin: 8px 0 0;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.sgrid__result {
+  margin: 14px 0 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--sgrid-result);
+}
+
+/* ---- 결론 띠: 전체 폭 짙은 초록 (accent 테마는 hero 토큰이 라임 면으로 바꿈) ---- */
+.sgrid__conclusion {
+  padding: 22px 40px;
+  border-radius: 16px;
+  background: var(--hero-texture), var(--hero-bg);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sgrid__conclusion-text {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--hero-fg);
+}
+
+.sgrid__conclusion-note {
+  margin: 4px 0 0;
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--hero-accent);
+}
+
+/* ==========================================================================
+   12-31. #four-futures (matrix) · #five-options (comparison, 부록 A3)
+   둥근 색면 카드 + 간격, 종이 → 베이지 → 짙은 초록 단계, 알약(pill) 라벨.
+   앞쪽의 #four-futures 규칙은 그대로 두고 여기서 같은/높은 특이도로 덮어쓴다.
 
    matrix 세로 예산 (kicker 1줄 · 제목 1줄 · source 1줄 → 본문 ≈ 690)
      캡션 16 + 28*1.4 = 55.2 → 매트릭스 634.8 → x축 알약 52 + 간격 16 → 그리드 566.8
      → 칸 (566.8 - 20) / 2 = 273.4
    가로: y축 36 + 12 + 60 = 108, 간격 16 → 그리드 1636 → 칸 (1636 - 20) / 2 = 808, 글자 칸 808 - 88 = 720
-     13장 칸: 24*2 + 라벨 56*1.15 64.4 + 10 + 글 32*1.4 44.8 + 10 + 6 + 알약 30*1.25 + 20 + 4 = 61.5 → 244.7 (<= 273)
-       최장 라벨 "납품업체로 밀린 올리브영" 56px ≈ 541 · 최장 글 32px ≈ 567 (< 720, 1줄)
-     14장 칸: 24*2 + 라벨 40*1.2 48 + 10 + 글 30*1.4 42 + 10 + 8 + 알약 38*1.25 + 24 + 4 = 75.5 → 241.5 (<= 273)
+     칸: 24*2 + 라벨 56*1.15 64.4 + 10 + 글 32*1.4 44.8 + 10 + 6 + 알약 30*1.25 + 20 + 4 = 61.5 → 244.7 (<= 273)
    대비(light)
      짙은 초록 green-800 위 흰 8.3:1 · hero-muted 6.3:1 · 알약 lime-100 위 green-800 7.1:1
      베이지 paper-200 위 muted 4.9:1 · 위험 틴트(#efdfd9) 위 danger 5.1:1, muted 5.4:1
    ========================================================================== */
 
 /* ---- matrix 공통 토큰 ---- */
-:is(#four-futures, #one-sided-fails) {
+#four-futures {
   --mx-gap: 20px;
   --mx-radius: 20px;
   --mx-card: var(--paper-100);
@@ -9107,12 +9395,11 @@ svg.iceberg__art {
   --mx-pill-label: var(--paper-200);
   --mx-danger-card: rgba(180, 35, 24, 0.1);
   --mx-danger-line: rgba(180, 35, 24, 0.34);
-  --mx-danger-hatch: rgba(180, 35, 24, 0.05);
   --mx-shadow-green: 0 18px 32px -22px rgba(11, 58, 38, 0.6);
   --mx-shadow-danger: 0 18px 32px -24px rgba(127, 23, 16, 0.45);
 }
 
-:is(#four-futures, #one-sided-fails):is(
+#four-futures:is(
   [data-theme="dark"],
   [data-theme="accent"]
 ) {
@@ -9122,24 +9409,23 @@ svg.iceberg__art {
   --mx-pill-label: var(--color-surface);
   --mx-danger-card: var(--color-danger-tint);
   --mx-danger-line: var(--color-danger);
-  --mx-danger-hatch: transparent;
   --mx-shadow-green: none;
   --mx-shadow-danger: none;
 }
 
 /* ---- 틀: 십자선 대신 간격 있는 카드 4장 ---- */
-:is(#four-futures, #one-sided-fails) .slide__matrix {
+#four-futures .slide__matrix {
   grid-template-columns: 108px minmax(0, 1fr);
   column-gap: 16px;
   row-gap: 16px;
 }
 
-:is(#four-futures, #one-sided-fails) .matrix__grid {
+#four-futures .matrix__grid {
   gap: var(--mx-gap);
   border: 0;
 }
 
-:is(#four-futures, #one-sided-fails) .quadrant {
+#four-futures .quadrant {
   justify-content: center;
   padding: 24px 44px;
   border: 0;
@@ -9151,7 +9437,7 @@ svg.iceberg__art {
 }
 
 /* ---- 축: 12장 알약 문법 (low/high = 테두리 알약, 질문 = 베이지 채움 알약) ---- */
-:is(#four-futures, #one-sided-fails)
+#four-futures
   .matrix__axis
   > :is(.matrix__axis-low, .matrix__axis-high) {
   border: 2px solid var(--mx-pill-line);
@@ -9162,18 +9448,18 @@ svg.iceberg__art {
   color: var(--color-text);
 }
 
-:is(#four-futures, #one-sided-fails) .matrix__axis--x {
+#four-futures .matrix__axis--x {
   min-height: 52px;
   column-gap: var(--mx-gap); /* 알약을 카드 열 가운데에 정확히 */
 }
 
-:is(#four-futures, #one-sided-fails)
+#four-futures
   .matrix__axis--x
   > :is(.matrix__axis-low, .matrix__axis-high) {
   padding: 8px 24px;
 }
 
-:is(#four-futures, #one-sided-fails) .matrix__axis--x > .matrix__axis-label {
+#four-futures .matrix__axis--x > .matrix__axis-label {
   top: 50%;
   transform: translate(-50%, -50%);
   padding: 10px 30px;
@@ -9185,23 +9471,23 @@ svg.iceberg__art {
 }
 
 /* y축: 질문 36 | 12 | 알약 60 (26*1.2 + 10*2 + 테두리 4 = 55.2) */
-:is(#four-futures, #one-sided-fails) .matrix__axis--y {
+#four-futures .matrix__axis--y {
   grid-template-columns: 36px 60px;
   column-gap: 12px;
   row-gap: var(--mx-gap);
 }
 
-:is(#four-futures, #one-sided-fails) .matrix__axis--y::before {
+#four-futures .matrix__axis--y::before {
   left: 78px; /* 36 + 12 + 30 */
 }
 
-:is(#four-futures, #one-sided-fails)
+#four-futures
   .matrix__axis--y
   > :is(.matrix__axis-low, .matrix__axis-high) {
   padding: 22px 10px;
 }
 
-/* ==== 13장 #four-futures: 왼쪽 열(Data가 힘을 갖는 미래) = 짙은 초록 카드 ==== */
+/* ==== #four-futures: 강조 칸 = 짙은 초록 카드 ==== */
 #four-futures .quadrant {
   gap: 10px;
 }
@@ -9237,7 +9523,7 @@ svg.iceberg__art {
   print-color-adjust: exact;
 }
 
-/* 강조(길잡이 · 중개인): 짙은 초록 면 + 종이결 + 부드러운 그림자 */
+/* 강조(accent): 짙은 초록 면 + 종이결 + 부드러운 그림자 */
 #four-futures .quadrant[data-tone="accent"] {
   --quadrant-tone: var(--hero-fg);
   background: var(--hero-texture), var(--hero-bg);
@@ -9254,7 +9540,7 @@ svg.iceberg__art {
   color: var(--hero-bg);
 }
 
-/* 중립(AI가 다 해 주는 세상): 베이지 면, 테두리 알약 */
+/* 중립(muted): 베이지 면, 테두리 알약 */
 #four-futures .quadrant[data-tone="muted"] {
   --quadrant-tone: var(--color-muted);
   background: var(--mx-card-strong);
@@ -9270,7 +9556,7 @@ svg.iceberg__art {
   color: var(--color-muted);
 }
 
-/* 위험(납품업체): 붉은 갈색 틴트 + 옅은 테두리, 빨강 채움 알약 */
+/* 위험(danger): 붉은 갈색 틴트 + 옅은 테두리, 빨강 채움 알약 */
 #four-futures .quadrant[data-tone="danger"] {
   --quadrant-tone: var(--color-danger);
   background: var(--mx-danger-card);
@@ -9285,102 +9571,19 @@ svg.iceberg__art {
   color: var(--white);
 }
 
-/* ==== 14장 #one-sided-fails: 같은 카드 가족, 이번엔 오른쪽 열(실패 칸)이 주인공 ====
-   승리 칸 = 종이 카드 + 초록 알약 / 실패 칸 = 붉은 갈색 틴트 + 사선 결 + 빨강 알약.
-   13장(왼쪽 짙은 초록)과 무게 중심이 반대로 놓여 같은 지도에서 "어디서 무너지나"만 새로 읽힌다. */
-#one-sided-fails .quadrant:has(> .quadrant__items > li:only-child) {
-  justify-content: center;
-  gap: 10px;
-}
-
-#one-sided-fails .quadrant__label {
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-}
-
-#one-sided-fails
-  .quadrant:has(> .quadrant__items > li:only-child)
-  > .quadrant__text {
-  margin-top: 0;
-  font-size: 30px;
-  line-height: 1.4;
-  color: var(--color-muted);
-}
-
-#one-sided-fails
-  .quadrant:has(> .quadrant__items > li:only-child)
-  > .quadrant__items {
-  margin-top: 8px;
-}
-
-#one-sided-fails .quadrant__items > li:only-child {
-  padding: 12px 30px;
-  border: 2px solid var(--color-good);
-  border-radius: 999px;
-  background: var(--color-good);
-  color: var(--color-bg); /* 초록 위 바탕색 6.0:1 */
-  font-size: 38px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-#one-sided-fails .quadrant[data-tone="danger"] {
-  --quadrant-tone: var(--color-danger);
-  background:
-    repeating-linear-gradient(
-      135deg,
-      transparent 0 22px,
-      var(--mx-danger-hatch) 22px 25px
-    ),
-    var(--mx-danger-card);
-  box-shadow:
-    inset 0 0 0 2px var(--mx-danger-line),
-    var(--mx-shadow-danger);
-}
-
-#one-sided-fails .quadrant[data-tone="danger"] .quadrant__label {
-  font-weight: 800;
-}
-
-/* 기존 :has() 규칙(특이도 1,4,1)보다 높게 */
-#one-sided-fails
-  .quadrant[data-tone="danger"]:has(> .quadrant__items > li:only-child)
-  > .quadrant__text {
-  color: var(--color-text);
-}
-
-#one-sided-fails
-  .quadrant[data-tone="danger"]
-  .quadrant__items
-  > li:only-child {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
-  color: var(--white); /* 6.6:1 */
-}
-
-#one-sided-fails .quadrant[data-tone="muted"] .quadrant__items > li:only-child {
-  border-color: var(--color-muted);
-  background: transparent;
-  color: var(--color-muted);
-}
-
-/* ==== 15장 #five-options (comparison 5열 x 5행): 헤더 띠 + 행 카드 + 기호 원형 칩 ====
-   열 폭 (표 1760): 행 머리 220 · 기호 4열 x 250 · "왜 그런지" 540 (글자 칸 484, 최장 17자 28px ≈ 438 + 점 26 → 1줄)
+/* ==== 부록 A3 #five-options (comparison 5열 x 5행): 헤더 띠 + 행 카드 + 기호 원형 칩 ====
+   부록이라 data-step이 없다 → 12-17의 [data-step] 규칙(머리 104 · 글자 하한 28px)에 기대지 않고 여기서 직접 지정
    행 간격 10 (border-spacing, 표 위아래 바깥 간격은 margin -10으로 상쇄)
    행 높이 = min(112, (본문 - 머리 104 - 간격 50) / 5)
-     본문 690 → 107 / 최악 613.8 → 92 >= 칩 60 + 20 · 메모 2줄 28*1.35*2 + 20 = 95.6(1줄 설계라 해당 없음)
+     본문 690(제목 1줄 · source 1줄) → 107 >= 칩 60 + 20 · 메모 2줄 28*1.35*2 + 20 = 95.6
    머리: 28px 2줄 70 + 30 = 100 (<= --head-h 104)
    칩 = 칸 가운데 지름 60 원(radial-gradient) — 기호 글자는 그 위 가운데
      ◎ 크게 유리 = 초록 채움 · 흰 기호 6.6:1     ○ 유리(표시 없음) = 옅은 초록 · 초록 기호
      △ 불리     = 옅은 황토 · #6b4600 기호 5.8:1  × 크게 불리 = 빨강 채움 · 흰 기호 6.6:1
-   강조 행(A 먼저 → B) = 짙은 초록 띠 · 흰 글자 8.3:1, 칩은 lime / 반투명 흰 / 연노랑
+   강조 행(컨설팅 먼저→정보) = 짙은 초록 띠 · 흰 글자 8.3:1, 칩은 lime / 반투명 흰 / 연노랑
    ========================================================================== */
 #five-options {
+  --head-h: 104px;
   --fo-gap: 10px;
   --fo-radius: 14px;
   --fo-head-bg: var(--paper-200);
@@ -9422,16 +9625,16 @@ svg.iceberg__art {
 }
 
 /* ---- 열 폭 ---- */
-/* v2 (행 라벨 길어짐): 행 머리 220 → 280 · 메모 540 → 480 · 기호 4열 250 유지 (280 + 1000 + 480 = 1760)
-   행 머리 글자 칸 280 - 28 - 8 = 244 ≥ 최장 "길잡이 먼저→정보" 30px ≈ 220 → 1줄(nowrap)
-   메모 글자 칸 480 - 56 = 424 ≥ 최장 "기다리다 길잡이·납품에서 무너짐" ≈ 354 + 점 26 = 380 → 1줄
-   기호 머리 "AI가 다 해 주는 세상" 28px ≈ 215 + 32 = 247 ≤ 250 → 1줄 유지 */
+/* v3 (이름 변경): 행 머리 308 · 기호 4열 x 238 · 메모 500 (308 + 952 + 500 = 1760)
+   행 머리 글자 칸 308 - 28 - 8 = 272 ≥ 최장 "K-뷰티 트렌드 정보만" 30px ≈ 251 → 1줄(nowrap)
+   기호 머리 글자 칸 238 - 16 = 222: "브랜드가 찾는 올리브영" ≈ 251 → 2줄
+   메모 글자 칸 500 - 54 - 28 = 418: "기다리다 브랜드가 찾는 올리브영·납품에서 무너짐" ≈ 540 → 2줄 (행 107 안) */
 #five-options .table__corner {
-  width: 280px;
+  width: 308px;
 }
 
 #five-options .table__colhead:last-child {
-  width: 480px;
+  width: 500px;
 }
 
 /* ---- 머리 = 둥근 베이지 띠 ---- */
@@ -9449,6 +9652,9 @@ svg.iceberg__art {
 }
 
 #five-options thead .table__colhead {
+  padding-left: 8px;
+  padding-right: 8px;
+  text-wrap: balance;
   font-size: 28px;
   font-weight: 700;
   line-height: 1.25;
@@ -9520,10 +9726,11 @@ svg.iceberg__art {
   --chip-fg: var(--fo-bad-fg);
 }
 
-/* ---- "왜 그런지" = 짧은 메모 + 상태 점 ---- */
+/* ---- "왜 그런지" = 짧은 메모 + 상태 점 (점은 왼쪽으로 내어 2줄일 때 글자 왼쪽 끝을 맞춤) ---- */
 #five-options tbody .table__cell:last-child {
   --note-dot: var(--fo-dot-none);
-  padding: 10px 28px;
+  padding: 10px 28px 10px 54px;
+  text-wrap: balance;
   border-radius: 0 var(--fo-radius) var(--fo-radius) 0;
   font-size: 28px;
   font-weight: 500;
@@ -9539,6 +9746,7 @@ svg.iceberg__art {
   display: inline-block;
   width: 12px;
   height: 12px;
+  margin-left: -26px;
   margin-right: 14px;
   border-radius: 50%;
   background: var(--note-dot);
@@ -9565,7 +9773,7 @@ svg.iceberg__art {
   font-weight: 700;
 }
 
-/* ---- 강조 행: A 먼저 → B = 짙은 초록 띠 ---- */
+/* ---- 강조 행: 컨설팅 먼저→정보 = 짙은 초록 띠 ---- */
 #five-options tbody tr.is-highlight-row > :is(.table__rowhead, .table__cell) {
   background: var(--hero-bg);
   color: var(--hero-fg);
@@ -9621,9 +9829,9 @@ svg.iceberg__art {
 }
 
 @media print {
-  :is(#four-futures, #one-sided-fails) .quadrant,
-  :is(#four-futures, #one-sided-fails) .quadrant__items > li,
-  :is(#four-futures, #one-sided-fails) .matrix__axis > span,
+  #four-futures .quadrant,
+  #four-futures .quadrant__items > li,
+  #four-futures .matrix__axis > span,
   #five-options
     :is(.table__corner, .table__colhead, .table__rowhead, .table__cell),
   #five-options .table__cell::before {
@@ -9634,31 +9842,53 @@ svg.iceberg__art {
 
 /* --------------------------------------------------------------------------
    12-32. interview — 현직자 인터뷰 (v1.13, 스키마 3.23)
-   v2 (사용자 요청): 머리(진행 표시줄 · kicker · 제목)는 다른 본문 장과 완전히 같은 공통 규칙을 그대로 쓴다
-   (여기서 재정의하지 않음). 사진은 머리 아래 왼쪽 패널(x 80~640, 제목 아래 ~ 하단 기준선 1000),
-   7·8장 패널과 같은 radius 16, 그림자·막 없음. 오른쪽 칸 x 720~1840(폭 1120)에
-   인용문(주인공) → 인터뷰 대상 → 인사이트 2열 → 시사점 → source.
+   머리(진행 표시줄 · kicker · 제목)는 다른 본문 장과 완전히 같은 공통 규칙을 그대로 쓴다(여기서 재정의하지 않음).
+   v3 (가로 사진 interview-oliveyoung.png 1282x967 ≈ 4:3, 사용자 피드백 "공란이 너무 많다"):
+     사진을 왼쪽 큰 가로 패널(x 80~900, 폭 820)로 키우고, 오른쪽 칸 x 964~1840(폭 876)에
+     인용문 → 인터뷰 대상 → 인사이트 2개를 "세로로 쌓은 행"(가로 헤어라인 구분)으로 채운다.
+     source는 사진 아래까지 전체 폭(x 80~1840) 한 띠 → 2줄 이하로 유지되고 하단 기준선 y 1000.
+     7·8장 패널과 같은 radius 16, 그림자·막 없음.
+
+   v4 (메인 세션 실측: 인터뷰 대상 ~ 인사이트 ① 사이 빈 띠 약 170px): 인사이트를 옅은 틴트 패널 2개로 바꿔
+     남는 높이 행(5, 1fr) 전체를 채운다 → 인터뷰 대상 아래 40px부터 사진 아랫변까지, 빈 띠 없음.
 
    구조: .interview__body를 display: contents로 풀어 kicker·제목·본문 요소를 슬라이드 grid에 직접 배치.
-     열: 560px | 1fr (간격 80)
-     행: 1 kicker · 2 제목 · 3 인용문 · 4 인터뷰 대상 · 5 남는 높이(1fr) · 6 인사이트 · 7 시사점 · 8 source
-     사진 = 1열 3~8행 → 위는 인용문 첫 줄, 아래는 source 하단(y 1000)과 맞물린다.
+     열: 820px | 1fr(876) (간격 64)
+     행: 1 kicker · 2 제목 · 3 인용문 · 4 인터뷰 대상 · 5 인사이트 패널(1fr, stretch) · 6 (비움) · 7 시사점 · 8 source
+     사진 = 1열 3~7행 → 위는 제목 아래(y ≈ 245), 아래는 source 띠 위.
+     시사점이 없으면 행 6·7 높이 0 → 패널 ② 아랫변 = 사진 아랫변 (같은 grid 선).
 
-   높이 예산 (가용 920)
-     머리     kicker 48.6 + 제목 1줄 76.8 + 40                      = 165.4  (공통 규칙 그대로)
-     인용문   52*1.3*4줄                     (90자, 1줄 ≈ 25자)      = 270.4
-     인터뷰이 20 + 24*1.3                                            =  51.2
-     인사이트 32 + 28*1.25 35 + 6 + 28*1.4*3줄 117.6  (칸 폭 ≈ 527)  = 190.6
-     시사점   28 + 16 + 28*1.4*2줄 78.4      (60자, 1줄 ≈ 40자)      = 122.4
-     source   2줄 (공통)                                             =  97.6
-     동시 최악 합계 897.6 ≤ 920. 제목이 2줄(+76.8)이면 인용문 70자 이하 · 인사이트 2줄 이하로 맞출 것.
+   좌표 (제목 1줄 · source 1줄 = 현재 16장 실측)
+     머리      y 80 ~ 245.4      kicker 48.6 + 제목 76.8 + 40 = 165.4 (공통)
+     사진      x 80 ~ 900, y 245.4 ~ ≈ 935  (source 2줄이면 ≈ 902)
+     오른쪽 칸 x 964 ~ 1840: 인용문 y ≈ 235 ~ 438 · 인터뷰 대상 ~ ≈ 489 · 패널 y ≈ 529 ~ 935
+     source    x 80 ~ 1840, 하단 기준선 y 1000
+
+   높이 예산 (행 5 = 사진 높이 - 인용문 192.8 - 인터뷰이 51.2)
+     인용문   -10 + 52*1.3*3줄 202.8                         = 192.8
+     인터뷰이 20 + 24*1.3                                    =  51.2
+     행 5     source 1줄: 690 - 244 = 446 · source 2줄: 657 - 244 = 413
+     패널 1개 = 28 + 제목 35 + 6 + 글 28*1.4*n줄 + 24       → 2줄 171.4 · 3줄 210.6 (글자 폭 804, 1줄 ≈ 37자, keep-all)
+     필요   = 40 + 패널① + 20 + 패널②
+       2줄 + 2줄 = 402.8 → source 1줄 446 OK(패널 각 193, 여유 22씩) · source 2줄 413 OK(각 176.5)
+       2줄 + 3줄 = 442.0 → source 1줄 446 OK(여유 4, 3줄 패널만 커지고 다른 쪽이 줄어듦 — 높이 불균등)
+                           source 2줄 413 → 29px 넘침
+       3줄 + 3줄 = 481.2 → 넘침
+     현재 문구: ① 72자 2줄 · ② 82자 → 폭 804에서 3줄 예상(2줄 + 3줄 경우). 스키마 상한 50자면 항상 2줄.
+     한계: 패널 높이를 같게 유지하려면 인사이트 text ≤ 약 70자(2줄). 제목 2줄(-76.8)이면 2줄 + 2줄만 들어감.
+     시사점(implication)은 현재 없음. 쓰면 +122.4 → 인사이트 1개로 줄여야 들어간다.
    -------------------------------------------------------------------------- */
 .slide--interview {
-  --interview-media-width: 560px; /* x 80 ~ 640 (본문 폭 1760의 약 32%) */
-  --interview-gap: 80px; /* 오른쪽 칸 x 720 ~ 1840 */
+  --interview-media-width: 820px; /* x 80 ~ 900 (가로 사진 ≈ 4:3) */
+  --interview-gap: 64px; /* 오른쪽 칸 x 964 ~ 1840 (폭 876) */
   --interview-radius: 16px; /* 7·8장 패널과 같은 radius */
   --fs-interview-quote: 52px;
   --fs-interview-insight: 28px;
+  --interview-insight-panel: var(--color-good-tint); /* 7·8장 패널 틴트와 같은 결 (light 8%) */
+  --interview-insight-gap: 20px; /* 패널 사이 (v3 헤어라인 대신) */
+  --interview-insight-pad-top: 28px;
+  --interview-insight-pad-x: 36px; /* 글자 폭 876 - 72 = 804 */
+  --interview-insight-pad-bottom: 24px;
   display: grid;
   grid-template-columns: var(--interview-media-width) minmax(0, 1fr);
   grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
@@ -9677,11 +9907,11 @@ svg.iceberg__art {
   grid-row: 2;
 }
 
-/* ---- 왼쪽 사진 패널: 제목 아래 ~ 하단 기준선 ---- */
+/* ---- 왼쪽 사진 패널: 제목 아래 ~ source 띠 위 (source는 전체 폭 8행) ---- */
 .interview__media {
   position: relative;
   grid-column: 1;
-  grid-row: 3 / -1;
+  grid-row: 3 / 8;
   min-height: 0;
   margin: 0;
   overflow: hidden;
@@ -9718,17 +9948,19 @@ svg.iceberg__art {
   object-position: center bottom;
 }
 
-/* interview-shadow.png(1376x768): 패널 560 x 약 755 → 높이 맞춤 배율 약 0.98 → 원본 가로 약 570px만 보인다.
-   53% = 원본 x 약 427~997 → 옆얼굴(x≈540) 앞 여백 + 뒷머리 끝(≈960)까지, 오른쪽 아래 워터마크(x≈1230~)는 잘림.
-   제목 2줄로 패널이 낮아져도(약 680) 원본 x 약 393~1027 → 워터마크 계속 제외 */
-.interview__image[src$="interview-shadow.png"]:is(
+/* interview-oliveyoung.png(1282x967, 인물 오른쪽 중앙 · 얼굴 x≈730~950 · 손 x≈180~830 · 왼쪽 아래 OY 로고).
+   패널 820 x 657 → 높이 맞춤 배율 0.679 → 원본 가로 약 1207px 보임(75px만 잘림).
+   64% = 왼쪽 48 · 오른쪽 27 잘림 → 원본 x 약 48~1255: 왼손 끝(180) · 얼굴 · 오른쪽 몸까지 모두 보임.
+   제목 2줄로 패널이 낮아지면(약 580) 폭 맞춤으로 바뀌어 위아래만 약 30px씩 잘림 → 머리 위(y≈140) 안전. */
+.interview__image[src$="interview-oliveyoung.png"]:is(
     [data-focus="center"],
     :not([data-focus])
   ) {
-  object-position: 53% 50%;
+  object-position: 64% 45%;
 }
 
-/* credit: 사진 왼쪽 아래, 종이색 얇은 띠 (어두운 막 대신). 먹 600 on 종이 80% ≈ 5:1 */
+/* credit: 사진 왼쪽 아래(OY 로고 자리), 종이색 얇은 띠. 어두운 타일 벽 위에서도 띠가 불투명에 가까워
+   먹 600 on 종이 90% ≈ 5.5:1 유지 */
 .interview__media .slide__credit {
   position: absolute;
   left: 24px;
@@ -9736,7 +9968,7 @@ svg.iceberg__art {
   z-index: 2;
   max-width: calc(100% - 48px);
   padding: 4px 10px;
-  background: rgba(246, 244, 239, 0.82);
+  background: rgba(246, 244, 239, 0.9);
   font-size: var(--fs-credit);
   line-height: 1.35;
   color: var(--ink-600);
@@ -9765,13 +9997,17 @@ svg.iceberg__art {
 .slide--interview .interview__interviewee {
   grid-row: 4;
 }
+/* v4: 인사이트가 남는 높이 행(5, 1fr)을 차지하고 늘어남(stretch) → 아랫변 = 사진 아랫변. 행 6은 비어 높이 0 */
 .slide--interview .interview__insights {
-  grid-row: 6;
+  grid-row: 5;
+  align-self: stretch;
 }
 .slide--interview .interview__implication {
   grid-row: 7;
 }
+/* source: 사진 아래까지 전체 폭 한 띠 (오른쪽 칸 876에 두면 3줄로 잘림) */
 .slide--interview .interview__body > .slide__source {
+  grid-column: 1 / -1;
   grid-row: 8;
 }
 
@@ -9785,30 +10021,6 @@ svg.iceberg__art {
   line-height: 1.3;
   letter-spacing: -0.03em;
   color: var(--color-text);
-  quotes: "\201C" "\201D";
-}
-
-/* 여는·닫는 부호: Fraunces(숫자용 세리프), 강조색. line-height 0 → 줄 높이 예산에 영향 없음 */
-.interview__quote::before,
-.interview__quote::after {
-  font-family: var(--font-display);
-  font-size: 1.5em;
-  font-weight: 400;
-  line-height: 0;
-  letter-spacing: 0;
-  color: var(--color-accent);
-  position: relative;
-  top: 0.2em;
-}
-
-.interview__quote::before {
-  content: open-quote;
-  margin-right: 0.06em;
-}
-
-.interview__quote::after {
-  content: close-quote;
-  margin-left: 0.04em;
 }
 
 .slide--interview .interview__quote strong {
@@ -9842,34 +10054,27 @@ svg.iceberg__art {
   background: currentColor;
 }
 
-/* 인사이트 2열: 카드 없이 가운데 1px 헤어라인으로만 구분 */
+/* 인사이트 (v4): 인터뷰 대상 바로 아래(40)부터 사진 아랫변까지 행 5(1fr)를 채우는 옅은 패널 2개.
+   패널 면 = 7·8장 data-panels 패널과 같은 초록 틴트 결(--color-good-tint, 테마별 값 있음) · radius 16.
+   flex 1 1 0 → 둘 다 들어가면 같은 높이로 나눔. 한쪽 글이 3줄이면 그 패널만 내용 높이까지 커지고
+   다른 패널이 줄어든다(min-height auto) → 넘침 없이 바닥선(사진 아랫변) 유지. 내용은 위 정렬. */
 .interview__insights {
-  margin-top: 32px;
+  margin: 40px 0 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.interview__insights[data-count="1"] {
-  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--interview-insight-gap);
 }
 
 .interview__insight {
+  flex: 1 1 0;
   min-width: 0;
-  padding: 0 32px;
-}
-
-.interview__insight:first-child {
-  padding-left: 0;
-}
-
-.interview__insight:last-child {
-  padding-right: 0;
-}
-
-.interview__insight + .interview__insight {
-  border-left: 1px solid var(--color-hairline);
+  padding: var(--interview-insight-pad-top) var(--interview-insight-pad-x)
+    var(--interview-insight-pad-bottom);
+  border-radius: var(--interview-radius);
+  background: var(--interview-insight-panel);
 }
 
 .interview__insight-heading {
@@ -9913,7 +10118,7 @@ svg.iceberg__art {
   font-weight: 700;
 }
 
-/* 인사이트가 없으면 행 6이 비어 높이 0 → 시사점 위 간격만 남긴다 (행 배치가 고정이라 별도 규칙 불필요).
+/* 인사이트가 없으면 행 5(1fr)가 빈 숨으로 남고 시사점은 행 7 (행 배치가 고정이라 별도 규칙 불필요).
    source: 행 8(맨 아래). 공통 margin-top auto는 grid에선 무의미하므로 0으로 명시 */
 .slide--interview .interview__body > .slide__source {
   margin-top: 0;
@@ -9923,6 +10128,7 @@ svg.iceberg__art {
   .interview__media,
   .interview__image,
   .interview__media .slide__credit,
+  .interview__insight,
   .interview__implication {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
