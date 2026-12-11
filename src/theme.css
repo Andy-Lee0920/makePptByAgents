@@ -7841,19 +7841,26 @@ svg.roc {
   color: var(--roc-sub);
 }
 
+/* AUC 큰 숫자: 다른 장 메인 숫자(9장 비율 · 사실 값)와 같은 문법 — display 세리프 400 · opsz 144 · -0.03em.
+   tabular-nums라 카운트업(motion) 중에도 폭이 변하지 않는다. 크기 · 색 위계(lead 초록 · alt 검정 · dim 회색)는 그대로 */
 .roc__auc {
   display: block;
+  font-family: var(--font-display);
   font-size: 52px;
-  font-weight: 700;
+  font-weight: 400;
+  font-variation-settings: "opsz" 144;
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--roc-ink);
 }
 
+/* .roc__ci는 .roc__auc 안의 span → display 서체 상속을 끊고 본문 서체로 */
 .roc__ci {
   display: block;
+  font-family: var(--font-body);
+  font-variation-settings: normal;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.3;
@@ -8254,14 +8261,15 @@ svg.roc {
      사업 라벨 0  x 505~875,   y 394~501
      사업 라벨 1  x 1083~1453, y 281~388
      화살표 문구  x 933~1143,  y 412~472 (화살표 (874,476) → (1099,340)의 오른쪽 아래)
-     층 이름      중심 (562,657) / (685,813), 높이 36
+     층 이름      빙산 왼쪽 바깥 물 속. 중심 (330,657) / (487,870.3), 높이 36 (아래층 이름 = "해외 진출 결과" 제목과 같은 세로 중심)
+                  x 261~399 / 405.5~568.5 → 윤곽 x 435.4(y 639) / 598.9(y 852.3)과 36.4 / 30.4px
      항목 점      위층 (677,702) (939,657) (1267,690) / 아래층 (787.5,845.5) (988,788) (1206,833)
      항목 글자    가로 중심 = 점 x(아래층 첫째 · 셋째만 +6), 위끝 = 점 y + 11 → 가장 낮은 글자 ≈ 912
    머리(제목 1줄 · 부제 1줄) 아래끝 ≈ y 252 → 라벨 1 위끝과 29px
    대비
      항목 #ffffff — 가장 밝은 아래 면 #3a7c62 위 4.9:1
-     층 이름 #dce9e0 — 아래층 #235a46 위 6.2:1 / 위층 이름은 면 1 #3a7c62 위 3.9:1(25px 굵은 큰 글자 기준 3:1 통과),
-       글자 둘레의 어두운 그림자(--ib-node-halo)로 보강
+     층 이름(물 속) light #0b4c38 — 바다 #dce9e0 위 8.0:1 · #c3d9cb 위 6.7:1, 밝은 그림자(--ib-layer-halo)
+       dark · accent는 #dce9e0 + 어두운 그림자 — accent 바다 위끝 #2c7355 위 4.5:1
      부제 #77766f 4.1:1 (30px 큰 글자) · 예시 #3a3d3a 10:1 · 강조 #0b4c38 9:1
    ========================================================================== */
 .slide--iceberg {
@@ -8305,7 +8313,8 @@ svg.roc {
   --ib-subtitle: #77766f;
   --ib-node: #ffffff;
   --ib-node-halo: rgba(4, 39, 30, 0.6);
-  --ib-layer-name: #dce9e0;
+  --ib-layer-name: #dce9e0; /* 층 이름은 물 속(빙산 바깥) — dark · accent의 어두운 바다 기준 */
+  --ib-layer-halo: var(--ib-node-halo);
   /* 화살표 · 화살표 문구 · accent 점 */
   --ib-marker: var(--color-primary);
   isolation: isolate;
@@ -8319,6 +8328,9 @@ svg.roc {
   --color-primary: #0b4c38;
   --color-accent: #0b4c38;
   --slide-background: var(--color-bg);
+  /* 밝은 바다(#dce9e0 → #c3d9cb) 위 층 이름: 진한 초록 + 밝은 그림자 */
+  --ib-layer-name: #0b4c38;
+  --ib-layer-halo: rgba(245, 244, 239, 0.7);
 }
 
 .slide--iceberg[data-theme="dark"] {
@@ -8650,17 +8662,22 @@ svg.iceberg__art {
   white-space: nowrap;
   color: var(--ib-layer-name);
   text-shadow:
-    0 0 3px var(--ib-node-halo),
-    0 0 12px var(--ib-node-halo);
+    0 0 3px var(--ib-layer-halo),
+    0 0 12px var(--ib-layer-halo);
 }
 
+/* 빙산 왼쪽 바깥 물 속. top 고정, left(가로 중심)만 왼쪽으로.
+   빙산 왼쪽 윤곽(화면 px = 152 + 0.82x, 177.2 + 0.82y)은 아래로 갈수록 오른쪽 → 라벨 위끝 y에서 가장 왼쪽
+     0: y 639 윤곽 x 435.4 · 글자 ≈ 138px → x 261~399 (그림자 포함 414, 윤곽과 36px)
+     1: 세로 중심 = 아래층 첫째 항목 제목 중심(856.5 + 27.6/2 = 870.3) → top 852.3
+        y 852.3 윤곽 x 598.9 · 글자 ≈ 163px → x 405.5~568.5 (그림자 포함 583.5, 윤곽과 30.4px) */
 .iceberg__layer[data-layer="0"] .iceberg__layer-name {
-  left: 562px;
+  left: 330px;
   top: 639px;
 }
 .iceberg__layer[data-layer="1"] .iceberg__layer-name {
-  left: 685px;
-  top: 795px;
+  left: 487px;
+  top: 852.3px;
 }
 
 /* ---- 항목: 높낮이가 다른 점 바로 아래, 줄바꿈 없이 면 위에 놓음 ----
@@ -8899,7 +8916,7 @@ svg.iceberg__art {
 
 /* ==========================================================================
    22. 레이아웃: dot-groups — 그룹별 점 그림 (v1.24, 3.25 · 9장 #screening)
-   가로 (1760): 왼쪽 카드 1216 | 간격 24 | 오른쪽 카드 520
+   가로 (1760): 왼쪽 카드 1216 | 간격 24 | 오른쪽 요약 520 (면 없음, 안쪽 여백 40 유지)
      왼쪽 안쪽 1216 - 32*2 = 1152 >= flagged 344 + 24*2 = 392 | 72 | 304 | 72 | 304 = 1144
      점 svg는 1단위 = 1px (344 · 169 · 119 x 244) — 늘리거나 줄이지 않는다
    세로 (kicker 1줄 · 제목 1줄 · source 22px 2줄 87.2): 본문 ≈ 667
@@ -8909,28 +8926,34 @@ svg.iceberg__art {
    점 대비: 초록 ↔ 회색 light 3.1:1 · dark 3.3:1 · accent 3.1:1 (초록이 묻히지 않게 3:1 이상)
             회색 ↔ 틴트 배경 light 1.7:1 / dark · accent 약 2.1:1 이상
    대비(light, 틴트 위): 초록 5.4:1 · flag(muted) 5.4:1
-                오른쪽 카드 #d0e8b4 — 글자 13.5:1 · 보조 8.3:1 · 값 7.4:1 (12-34 contrast와 같은 색)
+                오른쪽 요약(면 없음, 바탕 #f6f4ef 위) — 글자 17.6:1 · 보조 #24432f 10.0:1 · 값 #174d32 8.9:1 · 구분선 약 3:1
+                dark: 글자 16.4 · 보조 8.0 · 값(green-300) 10.3:1 / accent: 글자 8.3 · 보조 6.3 · 값(lime-100) 7.1:1
    ========================================================================== */
 .slide--dot-groups {
   --dotgroups-hit: var(--color-primary);
   --dotgroups-miss: #b0b5af; /* motion이 회색 → 초록 전환의 시작색으로도 쓴다 */
   --dotgroups-panel: rgba(11, 107, 67, 0.06);
-  /* 오른쪽 연두 카드: 세 테마 공통 (밝은 면 + 어두운 글자) */
-  --dotgroups-summary-bg: #d0e8b4;
-  --dotgroups-summary-text: var(--night-900);
+  /* 오른쪽 요약: 면 없이 슬라이드 바탕 위 (light #f6f4ef 기준) */
+  --dotgroups-summary-text: var(--color-text);
   --dotgroups-summary-muted: #24432f;
   --dotgroups-summary-value: #174d32;
-  --dotgroups-summary-line: rgba(15, 26, 21, 0.32);
+  --dotgroups-summary-line: rgba(15, 26, 21, 0.45);
 }
 
 .slide--dot-groups[data-theme="dark"] {
   --dotgroups-miss: #5f6a63;
   --dotgroups-panel: rgba(255, 255, 255, 0.05);
+  --dotgroups-summary-muted: var(--color-muted);
+  --dotgroups-summary-value: var(--color-primary);
+  --dotgroups-summary-line: rgba(238, 240, 234, 0.4);
 }
 
 .slide--dot-groups[data-theme="accent"] {
   --dotgroups-miss: #618e77;
   --dotgroups-panel: rgba(0, 0, 0, 0.12);
+  --dotgroups-summary-muted: var(--color-muted);
+  --dotgroups-summary-value: var(--color-primary);
+  --dotgroups-summary-line: rgba(255, 255, 255, 0.45);
 }
 
 .slide--dot-groups .slide__kicker::before {
@@ -9121,19 +9144,15 @@ svg.dotgroups__dots {
   background: var(--dotgroups-hit);
 }
 
-/* ---- 오른쪽 카드: 제목 → 사실(남는 높이를 고르게 나눔) → 구분선 → 주의 ----
+/* ---- 오른쪽 요약(면 없음): 제목 → 사실(남는 높이를 고르게 나눔) → 구분선 → 주의 ----
    안쪽 폭 440, 제목 · 값 · 설명은 각각 1줄(추정 폭: 제목 30px ≈ 413 · "247개 → 110개" 62px ≈ 406 · 설명 26px ≈ 408)
    높이 667 - 80 = 587: 제목 39 + 사실 107 x 2 + 주의 111 → 남는 ≈ 223을 세 간격에 ≈ 74씩 */
 .dotgroups__summary {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 40px;
-  border-radius: 16px;
-  background: var(--dotgroups-summary-bg);
+  padding: 40px; /* 면은 없앴지만 글자 자리는 그대로 */
   color: var(--dotgroups-summary-text);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
 }
 
 .dotgroups__summary-heading {
